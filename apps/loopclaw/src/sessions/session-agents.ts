@@ -15,6 +15,12 @@ export interface SessionLease {
   readonly agentId?: string
   /** Ends this turn's hold on the agent; a second call does nothing. */
   release(): void
+  /**
+   * Closes the agent once no turn holds it, so the session's next turn opens it again from its
+   * transcript. `Agent.compact` rewrites the transcript, and an agent left open sends its next turn
+   * with no history at all, neither the summary nor what came before.
+   */
+  reopen?(): void
 }
 
 /** The agent id of a session key at a generation. */

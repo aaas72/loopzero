@@ -60,7 +60,7 @@ export function webchatTurnFor(options: WebchatCommandOptions): (chatId: string)
       turns: { control, key },
       compact: () =>
         options.withChatAgent(event, (lease) =>
-          runCompact(options.compact, lease.agentId).finally(() => lease.release()),
+          runCompact(options.compact, lease.agentId, lease.reopen).finally(() => lease.release()),
         ),
       ...(reset === undefined ? {} : { reset: () => reset(event) }),
     })

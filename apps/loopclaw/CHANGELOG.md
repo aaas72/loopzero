@@ -11,7 +11,13 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- The knowledge scribe no longer stores text planted in a pasted note. An owner message that addresses the assistant is not taken as evidence, and a record stating a code or number only such a message holds is refused. ([#86](https://github.com/getloopscale/loopzero/issues/86))
+
 ### Fixed
+
+- The turn after `/compact`, or after a compaction at `LOOPCLAW_COMPACT_AT`, now carries the summary and the preserved messages; it used to run with no history at all. ([#87](https://github.com/getloopscale/loopzero/issues/87))
 
 - `llm_task` now reaches the model with a JSON Schema for its parameters. The provider used to receive the tool's Zod object with no `properties`, and gpt-5-mini called the tool without `prompt` every time. ([#85](https://github.com/getloopscale/loopzero/issues/85))
 

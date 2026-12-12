@@ -33,11 +33,15 @@ export function readCompactSettings(
   return { run: run ?? ((agentId, trigger) => Agent.compact(agentId, { trigger })), ...(raw === '' ? {} : { at }), write }
 }
 
-/** Compact the session's transcript and say so in one line; a failure is a line, never a thrown error. */
-export async function runCompact(settings: CompactSettings, agentId: string | undefined): Promise<string> {
+/**
+ * Compact the session's transcript and say so in one line; a failure is a line, never a thrown error.
+ * `reopen` (the lease's) runs after a compaction, so the next turn reads the compacted transcript.
+ */
+export async function runCompact(settings: CompactSettings, agentId: string | undefined, reopen?: () => void): Promise<string> {
   try {
     if (agentId === undefined) throw new Error('the session has no agent id')
     const { preTokens, postTokens } = await settings.run(agentId, 'manual')
+    reopen?.()
     return `⚙️ Compacted (${String(preTokens)} → ${String(postTokens)} tokens)`
   } catch (error) {
     settings.write(`compact failed: ${describeError(error)}`)
@@ -50,11 +54,13 @@ export async function compactIfNeeded(
   settings: CompactSettings,
   agentId: string,
   result: { readonly usage?: { readonly inputTokens?: number } } | undefined,
+  reopen?: () => void,
 ): Promise<void> {
   const input = result?.usage?.inputTokens
   if (settings.at === undefined || input === undefined || input < settings.at) return
   try {
     const { preTokens, postTokens } = await settings.run(agentId, 'auto')
+    reopen?.()
     settings.write(`compacted ${agentId}: ${String(preTokens)} -> ${String(postTokens)} tokens`)
   } catch (error) {
     settings.write(`compact failed: ${describeError(error)}`)

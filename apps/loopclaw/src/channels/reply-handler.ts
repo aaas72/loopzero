@@ -246,7 +246,7 @@ async function answerTurn(options: ReplyHandlerOptions, turns: ChatTurns, broadc
               try {
                 const run = await result
                 if (options.compact !== undefined && lease.agentId !== undefined && run !== undefined && run.status !== 'error' && run.status !== 'cancelled' && !streamFailed) {
-                  await compactIfNeeded(options.compact, lease.agentId, run)
+                  await compactIfNeeded(options.compact, lease.agentId, run, lease.reopen)
                 }
               } finally {
                 tracked.end()
@@ -454,7 +454,7 @@ function channelCommands(options: ReplyHandlerOptions, turns: ChatTurns, broadca
             say(
               c,
               await options.withAgent(c.event, (lease) =>
-                runCompact(compact, lease.agentId).finally(() => lease.release()),
+                runCompact(compact, lease.agentId, lease.reopen).finally(() => lease.release()),
               ),
             ),
         }),

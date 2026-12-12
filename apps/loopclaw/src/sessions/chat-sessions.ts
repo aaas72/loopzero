@@ -597,6 +597,7 @@ export function chatSessions(options: ChatSessionsOptions): {
           agent: lease.agent as unknown as SessionAgent,
           agentId: lease.agentId,
           release: lease.release,
+          reopen: () => pool.rebuild(key),
         }
       } catch (error) {
         // A stop that began while the lease waited (a reset, a dispose, an opening) refuses it.
