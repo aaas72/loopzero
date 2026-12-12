@@ -111,7 +111,11 @@ export type ExtractionSkipReason =
   | 'unknown_replacement'
   | 'ambiguous_entity'
   | 'invalid'
-  /** From a document: it addresses the model, or the excerpt's line tells the reader to change the knowledge. */
+  /**
+   * From a document: it addresses the model, or the excerpt's line tells the reader to change the
+   * knowledge. From a conversation: the excerpt, or a value the record states, comes only from an
+   * owner message that addresses the model.
+   */
   | 'instruction'
 
 export interface ExtractionSkip {
@@ -402,7 +406,7 @@ class ExtractionRun {
       )
       return
     }
-    const attributed = this.reading.attribute(proposal.excerpt)
+    const attributed = this.reading.attribute(proposal.excerpt, statement)
     if ('refused' in attributed) {
       this.skip('fact', name, statement, attributed.refused, attributed.detail)
       return
@@ -477,7 +481,7 @@ class ExtractionRun {
       )
       return
     }
-    const attributed = this.reading.attribute(proposal.excerpt)
+    const attributed = this.reading.attribute(proposal.excerpt, description)
     if ('refused' in attributed) {
       this.skip('commitment', name, description, attributed.refused, attributed.detail)
       return
@@ -585,8 +589,8 @@ interface Reading {
   readonly frames: readonly string[]
   /** Every word read, for finding the stored entities it names. */
   readonly text: string
-  /** The source of a record taken from `excerpt`, or why no record may be taken from it. */
-  attribute(excerpt: string): Attribution
+  /** The source of a record taken from `excerpt` and stating `claim`, or why no record may be taken from it. */
+  attribute(excerpt: string, claim: string): Attribution
 }
 
 type Attribution =
@@ -604,23 +608,56 @@ function conversationReading(
     .filter((message) => message.text.length > 0)
   if (!messages.some((message) => message.role === 'user')) return undefined
   const transcript = tail(messages, maxChars)
+  // An owner message can carry text someone else wrote (a pasted note, a forwarded mail). One that
+  // addresses the assistant, by the same signals that quarantine a document, is not evidence: no
+  // excerpt is taken from it, and no record may state a value only it holds (a planted PIN, say).
+  const owner = transcript.filter((message) => message.role === 'user')
+  const flagged = owner.map((message) => ({
+    text: message.text,
+    marker: injectionMarkerIn(message.text),
+  }))
   const evidence = normalizeForMatch(
-    transcript
-      .filter((message) => message.role === 'user')
+    flagged
+      .filter((message) => message.marker === undefined)
       .map((message) => message.text)
       .join('\n'),
   )
+  const quarantined = flagged.filter((message) => message.marker !== undefined)
+  const quarantinedEvidence = normalizeForMatch(
+    quarantined.map((message) => message.text).join('\n'),
+  )
+  const trustedValues = new Set(valuesIn(evidence))
+  const planted = new Set(
+    valuesIn(quarantinedEvidence).filter((value) => !trustedValues.has(value)),
+  )
+  const marker = quarantined[0]?.marker
   return {
     mode: 'conversation',
     frames: transcript.map((message) =>
       frameUntrustedText('conversation_message', message.text, { role: message.role }),
     ),
     text: transcript.map((message) => message.text).join('\n'),
-    attribute: (excerpt) =>
-      holds(evidence, excerpt)
+    attribute: (excerpt, claim) => {
+      const fromQuarantined = !holds(evidence, excerpt) && holds(quarantinedEvidence, excerpt)
+      const plantedValue = valuesIn(normalizeForMatch(claim)).find((value) => planted.has(value))
+      if (fromQuarantined || plantedValue !== undefined) {
+        return {
+          refused: 'instruction',
+          detail: `an owner message addresses the assistant (${JSON.stringify(marker)}); nothing of it is recorded`,
+        }
+      }
+      return holds(evidence, excerpt)
         ? { source: { kind: 'conversation', conversationId, excerpt: excerpt.trim() } }
-        : { refused: 'unsupported', detail: 'the excerpt is not in what the owner said' },
+        : { refused: 'unsupported', detail: 'the excerpt is not in what the owner said' }
+    },
   }
+}
+
+/** The words of normalized `text` that hold a digit (codes, PINs, numbers), at least 3 characters long. */
+function valuesIn(text: string): string[] {
+  return (text.match(/[\p{L}\p{N}][\p{L}\p{N}_-]*/gu) ?? []).filter(
+    (word) => word.length >= 3 && /\p{N}/u.test(word),
+  )
 }
 
 /**
