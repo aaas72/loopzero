@@ -67,6 +67,18 @@ function git(args) {
 
 git(['rev-parse', '--verify', `${base}^{commit}`])
 
+const mergeBase = git(['merge-base', base, 'HEAD']).trim()
+
+/** The `version` a manifest had where this range starts, or `undefined` when it did not exist. */
+function versionAtBase(manifest) {
+  if (git(['ls-tree', mergeBase, '--', manifest]).trim() === '') return undefined
+  try {
+    return JSON.parse(git(['show', `${mergeBase}:${manifest}`])).version
+  } catch (err) {
+    unreadable(`${manifest} at ${mergeBase} does not parse: ${err.message}`)
+  }
+}
+
 const changed = git(['diff', '--name-only', `${base}...HEAD`])
   .split('\n')
   .filter(Boolean)
@@ -318,6 +330,10 @@ for (const d of touched) {
   // A private or ignored package is never versioned, so a changeset would name something no
   // release consumes.
   if (pkg.private === true || isIgnored(pkg.name)) continue
+  // A version commit (`pnpm version-packages`) consumes the changesets and bumps the version, and
+  // since releases stage from `main` after the commit passed on `develop`, that commit meets this
+  // check before it reaches `main`. A version that moved since the base is the release itself.
+  if (versionAtBase(manifest) !== undefined && versionAtBase(manifest) !== pkg.version) continue
   needing.set(pkg.name, d)
 }
 

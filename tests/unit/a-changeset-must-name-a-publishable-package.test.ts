@@ -363,6 +363,40 @@ describe('a publishable package whose source changed needs a changeset', () => {
     expect(out.stdout).toMatch(/1 publishable package\(s\) changed since HEAD~1, all declared/)
   })
 
+  it('test_a_version_commit_that_bumped_the_changed_package_passes', () => {
+    const out = run(
+      fixture({
+        changed: {
+          ...SRC_CHANGE,
+          'packages/pub/package.json': JSON.stringify({ name: '@scope/pub', version: '1.1.0' }),
+        },
+      }),
+      'HEAD~1',
+    )
+
+    expect(out.status, out.stderr).toBe(0)
+    expect(out.stdout).toMatch(/0 publishable package\(s\) changed since HEAD~1, all declared/)
+  })
+
+  it('test_a_manifest_change_that_keeps_the_version_is_still_refused', () => {
+    const out = run(
+      fixture({
+        changed: {
+          ...SRC_CHANGE,
+          'packages/pub/package.json': JSON.stringify({
+            name: '@scope/pub',
+            version: '1.0.0',
+            description: 'edited',
+          }),
+        },
+      }),
+      'HEAD~1',
+    )
+
+    expect(out.status, out.stderr).toBe(1)
+    expect(out.stderr).toMatch(/@scope\/pub {3}\(packages\/pub\/src\)/)
+  })
+
   it('test_an_uncovered_change_and_a_private_only_changeset_are_both_reported', () => {
     const out = run(
       fixture({
