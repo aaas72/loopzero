@@ -1,5 +1,16 @@
 # loopzero
 
+## 0.7.5
+
+### Patch Changes
+
+- ffb35cb: The environment list in the `loopzero-agents` README now names the eleven variables the SSH and OpenShell sandbox backends pass to their local clients (`HOME`, `USER`, `LOGNAME`, `SSH_AUTH_SOCK`, three `XDG_*` and four `OPENSHELL_*`), each with a security verdict, and `PATH` lists its second reader. Doc comments in both packages no longer point at internal program documents that were removed from the repository. No behaviour changes.
+- Updated dependencies [9471fe7]
+- Updated dependencies [ffb35cb]
+- Updated dependencies [34465ae]
+- Updated dependencies [d343f07]
+  - loopzero-agents@0.6.0
+
 ## 0.7.4
 
 ### Patch Changes
@@ -938,8 +949,8 @@
   A nested-layout project with no agents — the layout `create-loopzero` scaffolds — was told, on every dev
   start and every build that reached this path:
 
-                                                                                          [loopzero] agentsDir "agents" resolves to "<root>/src/agents", which is not a directory, so NO agents
-                                                                                          were found and every /api/agents/* route will 404.
+                                                                                            [loopzero] agentsDir "agents" resolves to "<root>/src/agents", which is not a directory, so NO agents
+                                                                                            were found and every /api/agents/* route will 404.
 
   About routes it does not have, and a directory it never configured. Two defects in one line.
 

@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [loopzero-agents 0.6.0, create-loopzero 0.3.4, loopzero 0.7.5] - 2026-12-12
+
 ### Changed
 
 - `loopzero-agents`: the optional `better-sqlite3` peer range is `>=11 <13`. better-sqlite3 13 ships binaries that need N-API 10, and on Node 22.12, the lowest Node the framework supports, opening a database with it crashed the process with no error. (getloopscale/loopzero-sdk#17)

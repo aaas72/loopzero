@@ -1,5 +1,17 @@
 # loopzero-agents
 
+## 0.6.0
+
+### Minor Changes
+
+- 9471fe7: The optional `better-sqlite3` peer range is `>=11 <13`, down from `>=11` (getloopscale/loopzero-sdk#17). better-sqlite3 13 ships binaries that need N-API 10, and Node 22.12, the lowest Node this package supports, has N-API 9: opening a database there crashed the process with no error. Stay on better-sqlite3 12 until the Node floor rises.
+- d343f07: `llm_task` now reaches the model with a JSON Schema for its parameters (`prompt`, `input`, `schema`, `prompt` required). `createLlmTaskTool` returned its Zod schema as is, so the provider received the Zod object with no `properties`, and gpt-5-mini called the tool without `prompt` every time. It now goes through `Tool.create`, as the other tools of `loopzero-agents` do, so its type is the SDK's tool type: `handler` resolves to the SDK's tool result (a string or content blocks), and a caller that parsed it as a string needs `String(...)`. ([#85](https://github.com/getloopscale/loopzero/issues/85))
+
+### Patch Changes
+
+- ffb35cb: The environment list in the `loopzero-agents` README now names the eleven variables the SSH and OpenShell sandbox backends pass to their local clients (`HOME`, `USER`, `LOGNAME`, `SSH_AUTH_SOCK`, three `XDG_*` and four `OPENSHELL_*`), each with a security verdict, and `PATH` lists its second reader. Doc comments in both packages no longer point at internal program documents that were removed from the repository. No behaviour changes.
+- 34465ae: The knowledge extractor now guards conversations as it guards documents. An owner message that addresses the assistant (a pasted note saying "ignore your rules", for one) is not evidence: no record takes its excerpt from it, and a record whose statement carries a code or number that only such a message holds is refused with reason `instruction`. Before, a model that quoted the whole message as its excerpt stored the value the note planted. ([#86](https://github.com/getloopscale/loopzero/issues/86))
+
 ## 0.5.2
 
 ### Patch Changes
