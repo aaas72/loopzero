@@ -12,7 +12,10 @@ function setup(answer: unknown = { category: 'bug' }) {
     },
   })
   const call = async (input: unknown): Promise<Record<string, unknown>> =>
-    JSON.parse(await tool.handler(input)) as Record<string, unknown>
+    JSON.parse(String(await tool.handler(input as Record<string, unknown>))) as Record<
+      string,
+      unknown
+    >
   return { tool, calls, call }
 }
 
@@ -68,7 +71,7 @@ describe('llm_task', () => {
         throw new Error('provider said no')
       },
     })
-    expect(JSON.parse(await tool.handler({ prompt: 'p' }))).toEqual({
+    expect(JSON.parse(String(await tool.handler({ prompt: 'p' })))).toEqual({
       ok: false,
       error: 'generation_failed',
       message: 'provider said no',
@@ -77,8 +80,8 @@ describe('llm_task', () => {
 
   it('refuses an empty prompt and one over the limit', async () => {
     const tool = createLlmTaskTool({ generate: async () => ({}), maxPromptChars: 10 })
-    expect(() => tool.inputSchema.parse({ prompt: '' })).toThrow()
-    expect(JSON.parse(await tool.handler({ prompt: 'x'.repeat(11) }))).toMatchObject({
+    await expect(tool.handler({ prompt: '' })).rejects.toThrow()
+    expect(JSON.parse(String(await tool.handler({ prompt: 'x'.repeat(11) })))).toMatchObject({
       ok: false,
       error: 'prompt_too_long',
     })
