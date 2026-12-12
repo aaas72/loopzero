@@ -7,7 +7,8 @@ on:
   # release.yml ships a commit to npm only if its develop run of this workflow passed. A push to
   # `main` runs nothing here: it carries a commit this already tested.
   push:
-    branches: [develop]
+    # renovate/** gives Renovate's update branches the checks its branch automerge waits for.
+    branches: [develop, 'renovate/**']
   pull_request:
     # Both promotion legs are pull requests — workspace -> develop and develop -> main — so
     # both bases belong here. Until 2026-08-19 only `main` was listed, so the nine quality
