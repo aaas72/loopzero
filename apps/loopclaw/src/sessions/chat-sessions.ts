@@ -74,7 +74,7 @@ import { workerPlacements, workerSessionAgent, type WorkerDispatch } from './wor
 import { Generations } from './generations.js'
 import { THINKING_LEVELS, type ThinkingLevel } from '../agent/create-agent.js'
 import { createTurnControl, type TurnControl } from 'loopzero-agents/commands'
-import { agentIdFor, type SessionAgent, type SessionLease } from './session-agents.js'
+import { agentIdFor, generationOf, type SessionAgent, type SessionLease } from './session-agents.js'
 import { withThinkingOnSend } from './thinking-on-send.js'
 import { createSessionRouter } from './session-key.js'
 import { readSessionSettings, type SessionSettings } from './session-settings.js'
@@ -525,10 +525,17 @@ export function chatSessions(options: ChatSessionsOptions): {
         const extended = template === undefined ? opened : withTemplateExtensions(opened, template)
         contexts.set(agentId, conversationContextOf(extended))
         // The instance's level (LOOPCLAW_THINKING) under the session's own, read again on every send.
-        const instanceLevel = ({ ...sessionOptions, ...backendOptions, ...channel } as { thinking?: ThinkingLevel }).thinking
+        const instanceLevel = (
+          { ...sessionOptions, ...backendOptions, ...channel } as { thinking?: ThinkingLevel }
+        ).thinking
         const sessionKey = keyOf(agentId)
         return open(agentId, extended).then((agent) =>
-          withThinkingOnSend(agent, agentId, extended.model, () => control.effort(sessionKey) ?? instanceLevel),
+          withThinkingOnSend(
+            agent,
+            agentId,
+            extended.model,
+            () => control.effort(sessionKey) ?? instanceLevel,
+          ),
         )
       })()
     try {
@@ -566,11 +573,24 @@ export function chatSessions(options: ChatSessionsOptions): {
   const refuseIfStopping = (): void => {
     if (stopping) throw new Error('loopclaw is stopping: no new chat turn starts')
   }
+  // The SDK writes each finished turn to the scope's memory partition, where memory_search finds it,
+  // and it writes after the run has ended: a reset right after a turn comes before that turn's file.
+  // So a reset key forgets its earlier generations again on every lease, before the turn can search.
+  const forgottenBelow = new Map<string, number>()
+  const forgetReset = (event: MessageEvent, key: string): void => {
+    const below = forgottenBelow.get(key)
+    if (memory === undefined || below === undefined) return
+    memory.forgetTranscripts(
+      scopeOf(event, owners),
+      (agentId) => (generationOf(agentId, key) ?? below) < below,
+    )
+  }
   const sessions: ChatSessionPool = {
     async lease(event) {
       refuseIfStopping()
       try {
         const key = router.resolveAgentId(event)
+        forgetReset(event, key)
         leasedKeys.add(key)
         const lease = await pool.lease(key, event)
         return {
@@ -584,7 +604,13 @@ export function chatSessions(options: ChatSessionsOptions): {
         throw error
       }
     },
-    reset: (event) => pool.reset(router.resolveAgentId(event)),
+    // `/new` and `/reset`: the conversation leaves the search with its history (forgetReset).
+    reset: (event) => {
+      const key = router.resolveAgentId(event)
+      forgottenBelow.set(key, generations.current(key) + 1)
+      forgetReset(event, key)
+      return pool.reset(key)
+    },
     rebuild: (event) => pool.rebuild(router.resolveAgentId(event)),
     modelSettingsChanged: () => {
       for (const key of leasedKeys) pool.rebuild(key)
@@ -667,7 +693,8 @@ export function chatSessions(options: ChatSessionsOptions): {
         throw error
       }
       if (transient) staged.set(next, target)
-      await sessions.reset(event)
+      // The history moves to the next agent, so its turns stay searchable.
+      await pool.reset(key)
       return forked
     },
     rewind: async (event, beforeUserTurn) => {
@@ -715,7 +742,8 @@ export function chatSessions(options: ChatSessionsOptions): {
           root: from.sessionDir,
         })
       }
-      await sessions.reset(event)
+      // The kept turns move to the next agent, so they stay searchable.
+      await pool.reset(key)
     },
     askAside: async (event, prompt) => {
       const base = optionsFor(event)

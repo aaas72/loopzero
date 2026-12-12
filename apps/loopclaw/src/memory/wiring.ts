@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
 
 import type { AgentOptions, CustomTool, MemorySettings } from 'loopzero-sdk'
 
@@ -24,6 +26,45 @@ export interface MemoryWiring {
   record<A extends TurnAgent>(agent: A, surface: string, sessionKey: string, scope?: string): A
   /** Agent options the selected backend adds to every agent (empty for the SDK store alone). */
   agentOptions(): Promise<Partial<AgentOptions>>
+  /**
+   * Deletes the turns the SDK wrote for `memory_search` (`sessions/<runId>.md` in `scope`'s partition)
+   * whose agent `isForgotten` names, so a reset conversation is out of the search too. The index drops
+   * a deleted file at its next sync. Returns how many were deleted.
+   */
+  forgetTranscripts(scope: string, isForgotten: (agentId: string) => boolean): number
+}
+
+/** The `agentId:` line of a transcript the SDK wrote, or undefined in a file without one. */
+function transcriptAgentId(text: string): string | undefined {
+  const head = text.startsWith('---\n') ? text.slice(4, text.indexOf('\n---', 4)) : ''
+  return /^agentId: (.+)$/m.exec(head)?.[1]?.trim()
+}
+
+/** See `MemoryWiring.forgetTranscripts`; the SDK's layout is `<dir>/users/<userId>/sessions/`. */
+export function forgetTranscripts(
+  dir: string,
+  scope: string,
+  isForgotten: (agentId: string) => boolean,
+): number {
+  const sessions = join(dir, 'users', userIdOf(scope), 'sessions')
+  let names: string[]
+  try {
+    names = readdirSync(sessions)
+  } catch (error) {
+    // A partition with no finished turn yet has nothing to forget.
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 0
+    throw error
+  }
+  let deleted = 0
+  for (const name of names.filter((entry) => entry.endsWith('.md'))) {
+    const file = join(sessions, name)
+    const agentId = transcriptAgentId(readFileSync(file, 'utf8'))
+    if (agentId !== undefined && isForgotten(agentId)) {
+      rmSync(file)
+      deleted += 1
+    }
+  }
+  return deleted
 }
 
 /** Off with `LOOPCLAW_MEMORY=off`, and always under incognito, which keeps nothing. */
@@ -123,6 +164,7 @@ export function createMemory(
         ? { mirror: { write: true, recall: 'adapters-first' as const } }
         : {}),
     }),
+    forgetTranscripts: (scope, isForgotten) => forgetTranscripts(dir, scope, isForgotten),
     async agentOptions() {
       try {
         return (await backend?.agentOptions()) ?? {}
@@ -137,7 +179,13 @@ export function createMemory(
         get(target, property) {
           if (property === 'send') {
             return async (message: TurnMessage, options?: Parameters<TurnAgent['send']>[1]) =>
-              wrapRun(await target.send(message, options), textOf(message), surface, sessionKey, scope)
+              wrapRun(
+                await target.send(message, options),
+                textOf(message),
+                surface,
+                sessionKey,
+                scope,
+              )
           }
           const value: unknown = Reflect.get(target, property, target)
           return typeof value === 'function'

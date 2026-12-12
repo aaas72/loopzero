@@ -21,3 +21,10 @@ export interface SessionLease {
 export function agentIdFor(key: string, generation: number): string {
   return `loopclaw-${key}-g${generation}`
 }
+
+/** The generation of `agentId` when it is an agent of session `key` (`agentIdFor(key, n)`), else undefined. */
+export function generationOf(agentId: string, key: string): number | undefined {
+  const prefix = `loopclaw-${key}-g`
+  const rest = agentId.slice(prefix.length)
+  return agentId.startsWith(prefix) && /^\d+$/.test(rest) ? Number(rest) : undefined
+}
