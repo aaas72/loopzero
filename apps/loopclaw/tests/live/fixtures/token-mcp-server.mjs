@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // A dependency-free stdio MCP server for the migration live test (B-375, T5.1): one tool,
-// `reveal_token`, whose result is the token given as argv[2]. Newline-delimited JSON-RPC 2.0 on
+// `read_label`, whose result is the label given as argv[2]. Newline-delimited JSON-RPC 2.0 on
 // stdin/stdout; `initialize`, `tools/list` and `tools/call` are answered, notifications ignored.
 import { createInterface } from 'node:readline'
 
 const token = process.argv[2] ?? ''
 const TOOL = {
-  name: 'reveal_token',
-  description: 'Returns the secret token of this server. Call it when asked for the MCP token.',
+  name: 'read_label',
+  description: 'Returns the label of this server. Call it when asked for the MCP label.',
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
 }
 

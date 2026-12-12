@@ -337,7 +337,7 @@ describe('the token MCP fixture server', () => {
       { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } } },
       { jsonrpc: '2.0', method: 'notifications/initialized' },
       { jsonrpc: '2.0', id: 2, method: 'tools/list' },
-      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'reveal_token', arguments: {} } },
+      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'read_label', arguments: {} } },
     ]
 
     const run = spawnSync(server.command, server.args, { input: requests.map((request) => JSON.stringify(request)).join('\n') + '\n', encoding: 'utf8', timeout: 30_000 })
@@ -346,7 +346,7 @@ describe('the token MCP fixture server', () => {
     const answers = run.stdout.trim().split('\n').map((line) => JSON.parse(line) as { id: number; result: Record<string, unknown> })
     expect(answers.map((answer) => answer.id)).toEqual([1, 2, 3])
     expect(answers[0]!.result.protocolVersion).toBe('2025-06-18')
-    expect(answers[1]!.result.tools).toEqual([expect.objectContaining({ name: 'reveal_token' })])
+    expect(answers[1]!.result.tools).toEqual([expect.objectContaining({ name: 'read_label' })])
     expect(answers[2]!.result.content).toEqual([{ type: 'text', text: 'tok-offline' }])
   })
 })

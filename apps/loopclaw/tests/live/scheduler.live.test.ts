@@ -174,7 +174,9 @@ describe.skipIf(!LIVE)('scheduled runs against a real model', () => {
   it('a real model answers the heartbeat from HEARTBEAT.md and stays silent when told to', { timeout: LIVE_TIMEOUT_MS }, async () => {
     const r = rig()
     const { workspace } = r
-    const beat = nonce()
+    // A plant word: under the scheduled-run wrapper gpt-5-mini refused to reply with a hex value
+    // ("beat n4334a57f") 5 times in 5, and answered "beat fern-4821" 2 in 2 (2026-12-12).
+    const beat = `fern-${String(randomBytes(2).readUInt16BE(0) % 9000 + 1000)}`
     const settings = readHeartbeatSettings({ LOOPCLAW_HEARTBEAT: '0 0 1 1 * telegram:42' }, ['telegram'])
     if (settings === undefined) throw new Error('the heartbeat was not read')
     const running = await scheduler(r, createJobStore(scheduleFile(workspace)), heartbeatJob(workspace, settings))

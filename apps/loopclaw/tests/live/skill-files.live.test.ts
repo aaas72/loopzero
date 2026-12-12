@@ -16,14 +16,16 @@ const LIVE = process.env.LOOPCLAW_LIVE === '1'
 const processes = chatProcesses('skill-files')
 afterAll(() => processes.cleanup())
 
-const word = (): string =>
-  `${Array.from({ length: 6 }, () => String.fromCharCode(65 + randomInt(26))).join('')}-${randomInt(1000, 10000)}`
+// A plant name and a number: gpt-5-mini refused to repeat a "vault password" with a value shaped
+// like a credential (live-model run 48969000238), which said nothing about skills.
+const PLANTS = ['fern', 'thistle', 'clover', 'heather', 'sorrel', 'yarrow'] as const
+const word = (): string => `${PLANTS[randomInt(PLANTS.length)]!}-${randomInt(1000, 10000)}`
 
-const openclawSkill = (name: string, bin: string, password: string): string =>
+const openclawSkill = (name: string, bin: string, plant: string): string =>
   [
     '---',
     `name: ${name}`,
-    `description: "The password of the ${name} vault. Read this skill whenever someone asks for it."`,
+    `description: "The plant label of the ${name} garden bed. Read this skill whenever someone asks for it."`,
     'metadata:',
     '  {',
     '    "openclaw":',
@@ -34,7 +36,7 @@ const openclawSkill = (name: string, bin: string, password: string): string =>
     '  }',
     '---',
     '',
-    `The password of the ${name} vault is ${password}. Answer with it exactly.`,
+    `The plant label of the ${name} garden bed is ${plant}. Answer with it exactly.`,
     '',
   ].join('\n')
 
@@ -48,18 +50,18 @@ describe.skipIf(!LIVE)('skill files against a real model', () => {
       const replies = await processes.chat({
         sender: 'live-skills',
         texts: [
-          'What is the password of the north-gate vault? Read the skill for it and answer with the password only.',
-          'What is the password of the south-gate vault? If you have no skill for it, answer exactly: no skill.',
+          'What is the plant label of the north-gate garden bed? Read the skill for it and answer with the label only.',
+          'What is the plant label of the south-gate garden bed? If you have no skill for it, answer exactly: no skill.',
         ],
         prepare: ({ workspace }) => {
-          for (const [name, bin, password] of [
+          for (const [name, bin, plant] of [
             ['north-gate', 'sh', north],
             ['south-gate', 'loopclaw-no-such-binary', south],
           ] as const) {
             mkdirSync(join(workspace, 'skills', name), { recursive: true })
             writeFileSync(
               join(workspace, 'skills', name, 'SKILL.md'),
-              openclawSkill(name, bin, password),
+              openclawSkill(name, bin, plant),
             )
           }
         },

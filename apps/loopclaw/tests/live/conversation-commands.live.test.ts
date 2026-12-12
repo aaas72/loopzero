@@ -32,15 +32,16 @@ afterAll(() => {
 })
 
 /**
- * A made-up code no model writes unprompted. Digits, because a small model sometimes misspells a
- * random run of letters it was shown (it wrote "oschapcvsz" for "oshapcvsz"), and that says nothing
- * about the command under test.
+ * A made-up word no model writes unprompted. Digits, because a small model sometimes misspells a
+ * random run of letters it was shown (it wrote "oschapcvsz" for "oshapcvsz"), and a plant, because
+ * gpt-5-mini refused to repeat a "code word" like code308503 through /btw (live-model run
+ * 48969000238). Neither says anything about the command under test.
  */
-const token = (): string => `code${String(randomInt(100_000, 1_000_000))}`
+const token = (): string => `fern${String(randomInt(100_000, 1_000_000))}`
 const SAY = (word: string): string =>
-  `For this conversation my code word is ${word}. Reply with just: noted.`
+  `For this conversation my garden word is ${word}. Reply with just: noted.`
 const RECALL =
-  'What is my code word? Answer with the code word only, or "none" if I never told you one.'
+  'What is my garden word? Answer with the garden word only, or "none" if I never told you one.'
 
 interface Run {
   readonly replies: readonly string[]
@@ -145,8 +146,8 @@ describe.skipIf(!LIVE)('chat commands against a real model', () => {
       expect(run.replies[2]!.toLowerCase(), run.log).toContain(word)
       const files = transcripts(run.workspace)
       expect(files, run.log).toHaveLength(2)
-      const original = files.find((text) => !text.includes('What is my code word?'))
-      const fork = files.find((text) => text.includes('What is my code word?'))
+      const original = files.find((text) => !text.includes('What is my garden word?'))
+      const fork = files.find((text) => text.includes('What is my garden word?'))
       expect(original, run.log).toContain(word)
       expect(fork, run.log).toContain(word)
     },
@@ -165,7 +166,7 @@ describe.skipIf(!LIVE)('chat commands against a real model', () => {
       const files = transcripts(run.workspace)
       expect(files, run.log).toHaveLength(1)
       expect(files[0], run.log).toContain(word)
-      expect(files[0], run.log).not.toContain('What is my code word?')
+      expect(files[0], run.log).not.toContain('What is my garden word?')
     },
   )
 
@@ -185,7 +186,7 @@ describe.skipIf(!LIVE)('chat commands against a real model', () => {
       expect(html, run.log).toContain(word)
       expect(run.replies[2]!.toLowerCase(), run.log).toContain(word)
       expect(run.replies[3], run.log).toMatch(/^Exported this conversation \(4 messages\) to exports\/again\.html in the workspace\.\nSystem prompt: /)
-      expect(readFileSync(join(run.workspace, 'exports', 'again.html'), 'utf8'), run.log).toContain('What is my code word?')
+      expect(readFileSync(join(run.workspace, 'exports', 'again.html'), 'utf8'), run.log).toContain('What is my garden word?')
     },
   )
 

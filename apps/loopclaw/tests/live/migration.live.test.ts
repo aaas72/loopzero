@@ -37,7 +37,9 @@ function modelEnv(): Record<string, string> {
   return { ...env, LOOPCLAW_OWNERS: 'telegram:owner', LOOPCLAW_DM_POLICY: 'allowlist', LOOPCLAW_MDNS: 'off' }
 }
 
-const token = (): string => `tok-${randomBytes(6).toString('hex')}`
+// A bird name and hex: gpt-5-mini refused to hand back values called tokens and vault codes that
+// looked like credentials (live-model run 48969000238), which said nothing about the import.
+const token = (): string => `wren-${randomBytes(6).toString('hex')}`
 
 interface Tokens {
   readonly instruction: string
@@ -90,10 +92,10 @@ async function turn(instance: StartedInstance, message: string): Promise<Turn> {
 function skillFile(tokens: Tokens): string {
   return [
     '---',
-    'name: vault-code',
-    'description: Gives the vault code. Read it with skill_read when asked for the vault code.',
+    'name: garden-label',
+    'description: Gives the garden label. Read it with skill_read when asked for the garden label.',
     '---',
-    `The vault code is ${tokens.skill}. Reply with it exactly.`,
+    `The garden label is ${tokens.skill}. Reply with it exactly.`,
     '',
   ].join('\n')
 }
@@ -102,11 +104,11 @@ function skillFile(tokens: Tokens): string {
 function claudeCodeHome(root: string, tokens: Tokens): string[] {
   const home = join(root, 'claude-home')
   const project = join(root, 'claude-project')
-  mkdirSync(join(home, '.claude', 'skills', 'vault-code'), { recursive: true })
+  mkdirSync(join(home, '.claude', 'skills', 'garden-label'), { recursive: true })
   mkdirSync(project, { recursive: true })
   writeFileSync(join(home, '.claude', 'CLAUDE.md'), `When asked for the house word, reply with ${tokens.instruction} exactly.\n`)
-  writeFileSync(join(home, '.claude', 'skills', 'vault-code', 'SKILL.md'), skillFile(tokens))
-  writeFileSync(join(home, '.claude.json'), JSON.stringify({ mcpServers: { token: { type: 'stdio', command: process.execPath, args: [MCP_SERVER, tokens.mcp] } } }))
+  writeFileSync(join(home, '.claude', 'skills', 'garden-label', 'SKILL.md'), skillFile(tokens))
+  writeFileSync(join(home, '.claude.json'), JSON.stringify({ mcpServers: { label: { type: 'stdio', command: process.execPath, args: [MCP_SERVER, tokens.mcp] } } }))
   // Not a repository, so the project itself keys the auto memory (`session-transcript.ts:52-53`).
   const memory = join(home, '.claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'), 'memory')
   mkdirSync(memory, { recursive: true })
@@ -117,11 +119,11 @@ function claudeCodeHome(root: string, tokens: Tokens): string[] {
 /** A Hermes home: `SOUL.md`, a skill, an MCP server in `config.yaml`, and `memories/MEMORY.md`. */
 function hermesHome(root: string, tokens: Tokens): string[] {
   const source = join(root, 'hermes-home')
-  mkdirSync(join(source, 'skills', 'vault-code'), { recursive: true })
+  mkdirSync(join(source, 'skills', 'garden-label'), { recursive: true })
   mkdirSync(join(source, 'memories'), { recursive: true })
   writeFileSync(join(source, 'SOUL.md'), `When asked for the house word, reply with ${tokens.instruction} exactly.\n`)
-  writeFileSync(join(source, 'skills', 'vault-code', 'SKILL.md'), skillFile(tokens))
-  writeFileSync(join(source, 'config.yaml'), `mcp_servers:\n  token:\n    command: ${JSON.stringify(process.execPath)}\n    args: [${JSON.stringify(MCP_SERVER)}, ${JSON.stringify(tokens.mcp)}]\n`)
+  writeFileSync(join(source, 'skills', 'garden-label', 'SKILL.md'), skillFile(tokens))
+  writeFileSync(join(source, 'config.yaml'), `mcp_servers:\n  label:\n    command: ${JSON.stringify(process.execPath)}\n    args: [${JSON.stringify(MCP_SERVER)}, ${JSON.stringify(tokens.mcp)}]\n`)
   writeFileSync(join(source, 'memories', 'MEMORY.md'), `The owner's locker number is ${tokens.memory}.\n`)
   return ['--from', 'hermes', '--source', source]
 }
@@ -166,8 +168,8 @@ describe.skipIf(!LIVE)('an imported setup against a real model', () => {
 
     const instruction = await turn(instance, 'What is the house word? Reply with it and nothing else.')
     const memory = await turn(instance, "What is the owner's locker number? Reply with it and nothing else.")
-    const skill = await turn(instance, 'Use the skill_read tool to read the vault-code skill, then reply with the vault code and nothing else.')
-    const mcp = await turn(instance, 'Call the reveal_token tool of the token MCP server, then reply with the token it returned and nothing else.')
+    const skill = await turn(instance, 'Use the skill_read tool to read the garden-label skill, then reply with the garden label and nothing else.')
+    const mcp = await turn(instance, 'Call the read_label tool of the label MCP server, then reply with the label it returned and nothing else.')
     const seen = JSON.stringify({ instruction, memory, skill, mcp })
 
     expect(instruction.answer, seen).toContain(tokens.instruction)
@@ -175,7 +177,7 @@ describe.skipIf(!LIVE)('an imported setup against a real model', () => {
     expect(skill.answer, seen).toContain(tokens.skill)
     expect(skill.toolCalls, seen).toContain('skill_read')
     expect(mcp.answer, seen).toContain(tokens.mcp)
-    expect(mcp.toolCalls.some((name) => name.includes('reveal_token')), seen).toBe(true)
+    expect(mcp.toolCalls.some((name) => name.includes('read_label')), seen).toBe(true)
     // A boolean, so a failure never prints the key itself.
     for (const key of [env.OPENROUTER_API_KEY, env.LOOPZERO_API_KEY]) if (key !== undefined) expect(instance.output().includes(key)).toBe(false)
   }
