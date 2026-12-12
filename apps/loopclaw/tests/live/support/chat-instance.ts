@@ -108,9 +108,14 @@ const app = await startLoopClaw({
     ...Object.fromEntries(Object.entries(process.env).filter(([name]) => /^LOOPCLAW_TTS_/.test(name))),
     // Shared agent guidance (OC-124) and the personal skill library (OC-140), passed on as named.
     ...Object.fromEntries(Object.entries(process.env).filter(([name]) => /^LOOPCLAW_(AGENT_GUIDANCE_|SKILL_LIBRARY$)/.test(name))),
-    // The GitHub (OC-141) and Hugging Face (OC-156) toolsets, passed on as named.
+    // The GitHub (OC-141) and Hugging Face (OC-156) toolsets and their tokens, passed on as named.
+    // Without the token the tools read the anonymous API, whose 60 requests an hour per address a
+    // shared CI runner has often spent already.
     LOOPCLAW_GITHUB: process.env.LOOPCLAW_GITHUB,
+    GITHUB_TOKEN: process.env.GITHUB_TOKEN,
+    GH_TOKEN: process.env.GH_TOKEN,
     LOOPCLAW_HUGGINGFACE: process.env.LOOPCLAW_HUGGINGFACE,
+    HF_TOKEN: process.env.HF_TOKEN,
     // xAI code execution (OC-157) and the key that pays for it, passed on as named.
     LOOPCLAW_XAI_CODE_EXECUTION: process.env.LOOPCLAW_XAI_CODE_EXECUTION,
     LOOPCLAW_XAI_CODE_EXECUTION_MODEL: process.env.LOOPCLAW_XAI_CODE_EXECUTION_MODEL,
