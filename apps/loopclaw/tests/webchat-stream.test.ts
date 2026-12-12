@@ -441,8 +441,10 @@ describe("the WebChat terminal event is a complete typed done", () => {
   it("enriches a bare done with usage and fills result and durationMs", async () => {
     const events = await drain(async (_m, emit) => (emit({ type: "done" } as never), usage));
     expect(events).toEqual([
-      { type: "done", result: "", durationMs: 0, usage: { inputTokens: 5, outputTokens: 2, totalTokens: 7 }, model: "m-1" },
+      // The duration is measured, so a slow runner reads 1 ms where a fast one reads 0 (ci.yml run 48980582300).
+      { type: "done", result: "", durationMs: expect.any(Number), usage: { inputTokens: 5, outputTokens: 2, totalTokens: 7 }, model: "m-1" },
     ]);
+    expect(events[0]?.durationMs).toBeGreaterThanOrEqual(0);
   });
 
   it("keeps the result and duration a typed done already has", async () => {

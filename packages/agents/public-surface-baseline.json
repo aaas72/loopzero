@@ -38455,7 +38455,7 @@
         },
         "createLlmTaskTool": {
           "tier": "stable",
-          "declaration": "declare function createLlmTaskTool(options: CreateLlmTaskToolOptions): {\n    name: string;\n    description: string;\n    inputSchema: z.ZodObject<{\n        prompt: z.ZodString;\n        input: z.ZodOptional<z.ZodUnknown>;\n        schema: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodUnknown>>;\n    }, z.core.$strip>;\n    handler: (raw: unknown) => Promise<string>;\n};",
+          "declaration": "declare function createLlmTaskTool(options: CreateLlmTaskToolOptions): loopzero_sdk.CustomTool;",
           "runtime": true,
           "deprecatedSince": null,
           "references": [
