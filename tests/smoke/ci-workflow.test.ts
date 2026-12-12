@@ -27,8 +27,10 @@ describe('CI Workflow', () => {
   it('runs on the push to develop, where a release reads its verdict, and on PRs into main', () => {
     // Since 2026-12-11 `main` only fast-forwards to a commit `develop` already tested, and the
     // release checks that this workflow passed on the push of that commit to `develop`.
+    // `renovate/**` gives Renovate's update branches the checks its branch automerge waits for;
+    // `main` stays out, because its push carries a commit develop already tested.
     const workflow = loadWorkflow('ci.yml')
-    expect(workflow.on.push.branches).toEqual(['develop'])
+    expect(workflow.on.push.branches).toEqual(['develop', 'renovate/**'])
     expect(workflow.on.pull_request.branches).toContain('main')
   })
 
