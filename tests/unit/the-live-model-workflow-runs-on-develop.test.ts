@@ -147,6 +147,14 @@ describe('live-model.yml', () => {
     expect(SUITE.env?.LOOPZERO_LIVE_REQUIRED).toBe('1')
   })
 
+  // A job cancelled at its time limit has to show which test it was in: the default reporter prints
+  // a file only when it ends, and run 48984270656 lost 8 minutes of one file with no line.
+  it('prints every live test with its time as it finishes', () => {
+    const live = ALL_STEPS.filter((step) => /\btest:live(:files)?\b/.test(step.run ?? ''))
+    expect(live).toHaveLength(3)
+    for (const step of live) expect(step.run).toMatch(/\btest:live(:files)? --reporter=verbose\b/)
+  })
+
   it('swallows no test failure', () => {
     for (const step of ALL_STEPS) expect(step.run ?? '').not.toMatch(/\|\|\s*(true|exit\s+0)\b/)
   })

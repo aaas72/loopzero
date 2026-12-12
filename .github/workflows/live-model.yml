@@ -54,7 +54,7 @@ jobs:
           LOOPZERO_LIVE_REQUIRED: '1'
         # bash -eo pipefail: the suite's exit code survives the pipe (D8)
         shell: bash
-        run: pnpm --filter ./packages/agents --fail-if-no-match test:live 2>&1 | node scripts/redact-key-shapes.mjs
+        run: pnpm --filter ./packages/agents --fail-if-no-match test:live --reporter=verbose 2>&1 | node scripts/redact-key-shapes.mjs
       # The A2A real-model test (B-407) lives in LoopCode, whose ci.yml job holds no key, so there it
       # skipped green on every push. Run here with the key required, the same way as the suite above.
       - name: A2A live test (LOOPZERO_LIVE_REQUIRED)
@@ -67,9 +67,13 @@ jobs:
         # `--filter loopcode` matched nothing, so pnpm printed "No projects matched" and the A2A test
         # never ran (run 48864397601). `apps/loopcode/standalone` is also named `lpzcode` and has its
         # own test:live, so the package name alone would select two packages.
-        run: pnpm --filter ./apps/loopcode --fail-if-no-match test:live 2>&1 | node scripts/redact-key-shapes.mjs
+        run: pnpm --filter ./apps/loopcode --fail-if-no-match test:live --reporter=verbose 2>&1 | node scripts/redact-key-shapes.mjs
 
-  # LoopClaw's live suite, in 12 shards (`vitest --shard`, by file). It ran as the last step of
+  # Every live step runs vitest's verbose reporter, which prints each test with its time as it
+  # finishes: the default prints a file only once it ends, so a job cancelled mid-file showed no test
+  # at all (run 48984270656, 8 minutes of conversation-commands.live.test.ts with no line).
+  #
+  # LoopClaw's live suite, in shards by measured duration (scripts/loopclaw-live-shards.mjs). It ran as the last step of
   # `live-model` and could not fit that job's 10 minutes: about 110 files, one at a time, one of them
   # 182 s alone, and the job was cancelled 408 s into the step (run 48864397601). Each shard keeps the
   # same 10-minute bound and builds what its tests need itself.
@@ -138,7 +142,7 @@ jobs:
         run: |
           PLANNED="$(node scripts/loopclaw-live-shards.mjs "${SHARD}" 10)"
           mapfile -t FILES <<< "${PLANNED}"
-          XDG_RUNTIME_DIR="/run/user/$(id -u)" pnpm --filter ./apps/loopclaw --fail-if-no-match test:live:files "${FILES[@]}" 2>&1 | node scripts/redact-key-shapes.mjs
+          XDG_RUNTIME_DIR="/run/user/$(id -u)" pnpm --filter ./apps/loopclaw --fail-if-no-match test:live:files --reporter=verbose "${FILES[@]}" 2>&1 | node scripts/redact-key-shapes.mjs
 
   # B-374 (T5.2): LoopClaw's container checks, reached by `gh workflow run live-model.yml --ref <ref>
   # -f suite=loopclaw-container`. A dispatch reads the called workflow at the dispatched ref.

@@ -59,7 +59,7 @@ describe('the LoopClaw live shards', () => {
       .map((step) => step.run ?? '')
       .find((text) => text.includes('loopclaw-live-shards.mjs'))
     expect(run).toContain(`node scripts/loopclaw-live-shards.mjs "\${SHARD}" ${String(COUNT)}`)
-    expect(run).toContain('test:live:files "${FILES[@]}"')
+    expect(run).toContain('test:live:files --reporter=verbose "${FILES[@]}"')
     expect(run).not.toContain('--shard')
   })
 
