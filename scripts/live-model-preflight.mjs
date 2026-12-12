@@ -16,7 +16,7 @@ import { DEFAULT_LIVE_MODEL, resolveLiveModel } from './live-model.mjs'
 import { redact } from './redact-provider-keys.mjs'
 
 export const PREFLIGHT_TIMEOUT_MS = 30_000
-export const MAX_OUTPUT_TOKENS = 16
+export const MAX_OUTPUT_TOKENS = 512
 export { DEFAULT_LIVE_MODEL }
 
 const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'

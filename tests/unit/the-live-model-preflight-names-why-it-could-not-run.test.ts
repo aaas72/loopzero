@@ -168,11 +168,14 @@ describe('runPreflight', () => {
     expect(requestBody(fetchImpl).model).toBe('openai/gpt-5-mini')
   })
 
-  it('asks for 16 output tokens with a 30 s default', async () => {
+  // A reasoning model spends hidden tokens before the visible word. gpt-5-mini used 45 to 71 of them
+  // for "pong" on 2026-12-12, so a cap of 16 or 64 ended at `length` with no content, and the
+  // preflight failed a working model (live-model run 48968439707).
+  it('asks for 512 output tokens, room for a reasoning model, with a 30 s default', async () => {
     const { fetchImpl, run } = harness(answer('pong'))
     await run
     expect(requestBody(fetchImpl).max_tokens).toBe(MAX_OUTPUT_TOKENS)
-    expect(MAX_OUTPUT_TOKENS).toBe(16)
+    expect(MAX_OUTPUT_TOKENS).toBe(512)
     expect(PREFLIGHT_TIMEOUT_MS).toBe(30000)
   })
 
