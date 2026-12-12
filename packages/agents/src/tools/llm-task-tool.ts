@@ -9,6 +9,7 @@
  * The call itself is the embedder's (`generate`), so this module does not pick a model, a key or a
  * transport, and a test supplies a function.
  */
+import { Tool } from 'loopzero-sdk'
 import { z } from 'zod'
 
 /** Produces one object that satisfies `schema` for `prompt`. It must run with no tools. */
@@ -55,7 +56,10 @@ export function createLlmTaskTool(options: CreateLlmTaskToolOptions) {
       ),
   })
 
-  return {
+  // Through `Tool.create`, as every other tool here: it turns the Zod schema into the JSON Schema the
+  // provider is sent. A bare object sent the Zod object itself, with no `properties`, and gpt-5-mini
+  // then called the tool without `prompt` (getloopscale/loopzero#85).
+  return Tool.create({
     name: options.name ?? 'llm_task',
     description:
       'Run one model call that answers only with a JSON object: a classification, an extraction, a score. ' +
@@ -88,5 +92,5 @@ export function createLlmTaskTool(options: CreateLlmTaskToolOptions) {
         return refusal('generation_failed', error instanceof Error ? error.message : String(error))
       }
     },
-  }
+  })
 }
