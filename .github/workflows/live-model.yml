@@ -74,7 +74,7 @@ jobs:
   # 182 s alone, and the job was cancelled 408 s into the step (run 48864397601). Each shard keeps the
   # same 10-minute bound and builds what its tests need itself.
   loopclaw-live:
-    name: LoopClaw live (real provider, ${{ matrix.shard }}/12)
+    name: LoopClaw live (real provider, ${{ matrix.shard }}/10)
     if: inputs.suite != 'loopclaw-container' && inputs.suite != 'loopclaw-daemon'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -82,7 +82,8 @@ jobs:
       # Each shard's verdict is its own: a red one must not cancel the others mid-turn.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        # Shards by measured duration (scripts/loopclaw-live-shards.mjs), about 4 minutes of tests each.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -131,9 +132,13 @@ jobs:
           # calls share the runner address's 60 an hour and got 403 (run 48922498059).
           GITHUB_TOKEN: ${{ github.token }}
           SHARD: ${{ matrix.shard }}
-        # bash -eo pipefail: the suite's exit code survives the pipe (D8)
+        # bash -eo pipefail: the suite's exit code survives the pipe (D8), and a planner failure stops
+        # the step before vitest, which given no file would run every LoopClaw test.
         shell: bash
-        run: XDG_RUNTIME_DIR="/run/user/$(id -u)" pnpm --filter ./apps/loopclaw --fail-if-no-match test:live "--shard=${SHARD}/12" 2>&1 | node scripts/redact-key-shapes.mjs
+        run: |
+          PLANNED="$(node scripts/loopclaw-live-shards.mjs "${SHARD}" 10)"
+          mapfile -t FILES <<< "${PLANNED}"
+          XDG_RUNTIME_DIR="/run/user/$(id -u)" pnpm --filter ./apps/loopclaw --fail-if-no-match test:live:files "${FILES[@]}" 2>&1 | node scripts/redact-key-shapes.mjs
 
   # B-374 (T5.2): LoopClaw's container checks, reached by `gh workflow run live-model.yml --ref <ref>
   # -f suite=loopclaw-container`. A dispatch reads the called workflow at the dispatched ref.

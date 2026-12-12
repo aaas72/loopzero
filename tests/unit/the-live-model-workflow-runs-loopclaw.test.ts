@@ -112,5 +112,7 @@ describe('live-model.yml for LoopClaw', () => {
     // One retry: a live test measures a sampled model, and on develop each full run lost a different
     // test to sampling alone (OC-84, OC-62, H-1; #1235). A product failure repeats and still fails.
     expect(pkg.scripts['test:live']).toBe('vitest run tests/live --no-file-parallelism --retry=1')
+    // CI passes each shard's files (scripts/loopclaw-live-shards.mjs) to the same run.
+    expect(pkg.scripts['test:live:files']).toBe('vitest run --no-file-parallelism --retry=1')
   })
 })

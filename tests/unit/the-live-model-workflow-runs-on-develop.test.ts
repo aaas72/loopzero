@@ -96,7 +96,8 @@ describe('live-model.yml', () => {
     expect(LOOPCLAW.strategy?.['fail-fast']).toBe(false)
     expect(LOOPCLAW.if).toBe(JOB.if)
     const live = LOOPCLAW_STEPS.find((step) => step.run?.includes('--filter ./apps/loopclaw'))
-    expect(live?.run).toContain(`"--shard=\${SHARD}/${String(shards.length)}"`)
+    // Each shard runs the files the duration planner gives it (loopclaw-live-shards-run-every-file-once.test.ts).
+    expect(live?.run).toContain(`loopclaw-live-shards.mjs "\${SHARD}" ${String(shards.length)}`)
     expect(live?.env?.SHARD).toBe('${{ matrix.shard }}')
     expect(live?.env?.LOOPCLAW_LIVE).toBe('1')
     expect(live?.shell).toBe('bash')
