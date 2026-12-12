@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import {
   endInstances,
+  roots,
   LIVE,
   TURN_TIMEOUT_MS,
   ERROR_SENTENCE,

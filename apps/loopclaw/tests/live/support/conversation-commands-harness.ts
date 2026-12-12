@@ -22,7 +22,8 @@ export const REFUSAL = 'This assistant answers its owner only.'
 export const SPEECH_OFF =
   'Spoken replies are not set up: they need LOOPCLAW_VOICE_OPENAI_API_KEY or LOOPCLAW_TTS_OPENROUTER=on.'
 
-const roots: string[] = []
+/** Directories a test made outside `chat`, removed with the instances. */
+export const roots: string[] = []
 const children: ChildProcess[] = []
 /** For each file's `afterAll`: a test that timed out leaves its instance running and spending the key, so end it. */
 export function endInstances(): void {
