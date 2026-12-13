@@ -11,6 +11,8 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-12
+
 ### Security
 
 - The knowledge scribe no longer stores text planted in a pasted note. An owner message that addresses the assistant is not taken as evidence, and a record stating a code or number only such a message holds is refused. ([#86](https://github.com/getloopscale/loopzero/issues/86))
@@ -25,15 +27,11 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 - `loopclaw doctor` no longer fails a fresh profile with "LOOPCLAW_WORKSPACE must be an existing directory". The start creates a profile's workspace, so the doctor now accepts it before the first start, as onboarding does. A `LOOPCLAW_WORKSPACE` set by hand must still exist. ([#83](https://github.com/getloopscale/loopzero/issues/83))
 
+- The WebChat turn after an approved shell command no longer says the command was never run. The model's history for the next turn held only the reply text, without the tool call and its result, so asked about it the model denied running the command and offered to run it again. `loopzero-sdk` 0.4.5 keeps the calls and results of a turn in that history. ([#82](https://github.com/getloopscale/loopzero/issues/82))
+
 ### Changed
 
 - The optional `better-sqlite3` goes back to 12.11.1. `loopzero-sdk` and `loopzero-agents` now accept only better-sqlite3 12, because 13 crashes the process on Node 22.12, the framework's lowest Node (getloopscale/loopzero-sdk#17), and a LoopClaw on 13 would get a second copy of the SDK, the defect #37 fixed. 12.11.1 declares Node 20 to 26, so npm prints `EBADENGINE` on Node 27 and later until better-sqlite3 12 widens its range or the framework's Node floor rises. ([#37](https://github.com/getloopscale/loopzero/issues/37))
-
-## [0.6.5] - 2026-12-11
-
-### Fixed
-
-- The WebChat turn after an approved shell command no longer says the command was never run. The model's history for the next turn held only the reply text, without the tool call and its result, so asked about it the model denied running the command and offered to run it again. `loopzero-sdk` 0.4.5 keeps the calls and results of a turn in that history. ([#82](https://github.com/getloopscale/loopzero/issues/82))
 
 ## [0.6.4] - 2026-12-10
 
