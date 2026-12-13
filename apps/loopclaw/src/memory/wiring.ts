@@ -46,12 +46,29 @@ export function forgetTranscripts(
   scope: string,
   isForgotten: (agentId: string) => boolean,
 ): number {
-  const sessions = join(dir, 'users', userIdOf(scope), 'sessions')
+  return forgetSessionFiles(join(dir, 'users', userIdOf(scope), 'sessions'), isForgotten)
+}
+
+/**
+ * Deletes the transcripts the SDK's post-turn memory reviewer wrote under `workspace`. loopzero-sdk
+ * 0.5.1 and earlier create the reviewer with no `memory` settings, so its run, which quotes the turn
+ * it reviews, lands in the SDK's default `<workspace>/.loopzero/memory/sessions/` rather than in the
+ * sender's partition. Returns how many were deleted.
+ */
+export function forgetReviewerTranscripts(
+  workspace: string,
+  isForgotten: (agentId: string) => boolean,
+): number {
+  return forgetSessionFiles(join(workspace, '.loopzero', 'memory', 'sessions'), isForgotten)
+}
+
+/** Deletes the `<runId>.md` transcripts in `sessions` whose `agentId:` line `isForgotten` names. */
+function forgetSessionFiles(sessions: string, isForgotten: (agentId: string) => boolean): number {
   let names: string[]
   try {
     names = readdirSync(sessions)
   } catch (error) {
-    // A partition with no finished turn yet has nothing to forget.
+    // A directory with no finished turn yet has nothing to forget.
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 0
     throw error
   }

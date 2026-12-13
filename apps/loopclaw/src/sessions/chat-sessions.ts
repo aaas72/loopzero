@@ -30,7 +30,12 @@ import { platformAuthenticatesSender, senderKey } from '../authorization/policy.
 import { OWNER_SCOPE } from '../memory/memory-store.js'
 import { memoryBackend } from '../memory/backend.js'
 import { importLegacyFacts, legacyFactsFile } from '../memory/legacy-facts.js'
-import { createMemory, type MemoryWiring, memoryEnabled } from '../memory/wiring.js'
+import {
+  createMemory,
+  forgetReviewerTranscripts,
+  type MemoryWiring,
+  memoryEnabled,
+} from '../memory/wiring.js'
 import { readDatabaseSetting } from '../database-setting.js'
 import { type ChatStorage, chatStorageOf } from './chat-storage.js'
 import {
@@ -74,7 +79,12 @@ import { workerPlacements, workerSessionAgent, type WorkerDispatch } from './wor
 import { Generations } from './generations.js'
 import { THINKING_LEVELS, type ThinkingLevel } from '../agent/create-agent.js'
 import { createTurnControl, type TurnControl } from 'loopzero-agents/commands'
-import { agentIdFor, generationOf, type SessionAgent, type SessionLease } from './session-agents.js'
+import {
+  agentIdFor,
+  type SessionAgent,
+  type SessionLease,
+  transcriptGenerationOf,
+} from './session-agents.js'
 import { withThinkingOnSend } from './thinking-on-send.js'
 import { createSessionRouter } from './session-key.js'
 import { readSessionSettings, type SessionSettings } from './session-settings.js'
@@ -382,10 +392,12 @@ export function chatSessions(options: ChatSessionsOptions): {
       options.env,
       agentSettings.get(agentRouter?.route(routeInputOf(event)).id ?? MAIN_AGENT),
     )
+  // A bound peer or platform is answered by its own agent: that agent's workspace and persona.
+  const workspaceOf = (event: MessageEvent): string =>
+    agentRouter?.route(routeInputOf(event)).workspace ?? settings.workspace
   const optionsFor = (event: MessageEvent): AgentOptions => {
-    // A bound peer or platform is answered by its own agent: that agent's workspace and persona.
     const routed = agentRouter?.route(routeInputOf(event))
-    const workspace = routed?.workspace ?? settings.workspace
+    const workspace = workspaceOf(event)
     const personal = personalLibraryOf?.(event)
     const agent = routed?.id ?? MAIN_AGENT
     const own = sessionAgentOptions(
@@ -580,10 +592,10 @@ export function chatSessions(options: ChatSessionsOptions): {
   const forgetReset = (event: MessageEvent, key: string): void => {
     const below = forgottenBelow.get(key)
     if (memory === undefined || below === undefined) return
-    memory.forgetTranscripts(
-      scopeOf(event, owners),
-      (agentId) => (generationOf(agentId, key) ?? below) < below,
-    )
+    const isForgotten = (agentId: string): boolean =>
+      (transcriptGenerationOf(agentId, key) ?? below) < below
+    memory.forgetTranscripts(scopeOf(event, owners), isForgotten)
+    forgetReviewerTranscripts(workspaceOf(event), isForgotten)
   }
   const sessions: ChatSessionPool = {
     async lease(event) {

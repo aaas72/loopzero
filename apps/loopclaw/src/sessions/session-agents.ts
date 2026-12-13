@@ -34,3 +34,12 @@ export function generationOf(agentId: string, key: string): number | undefined {
   const rest = agentId.slice(prefix.length)
   return agentId.startsWith(prefix) && /^\d+$/.test(rest) ? Number(rest) : undefined
 }
+
+/**
+ * The generation of session `key` a memory transcript belongs to: the session agent's own
+ * (`agentIdFor(key, n)`) or that of the SDK's post-turn memory reviewer, which runs as
+ * `<agentId>-review-<n>` and quotes the turn it reviews. Undefined for any other agent.
+ */
+export function transcriptGenerationOf(agentId: string, key: string): number | undefined {
+  return generationOf(agentId.replace(/-review-\d+$/, ''), key)
+}
