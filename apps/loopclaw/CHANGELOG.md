@@ -11,6 +11,8 @@ and versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-13
+
 ### Fixed
 
 - `/new` and `/reset` now also delete the memory reviewer's transcripts of the conversation. The reviewer that runs after each turn writes a transcript of its own that quotes the turn, and it stayed on disk under the workspace's `.loopzero/memory/sessions/` after a reset. ([#90](https://github.com/getloopscale/loopzero/issues/90))

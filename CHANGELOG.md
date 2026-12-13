@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [loopclaw 0.6.6] - 2026-12-13
+
+### Fixed
+
+- `loopclaw`: `/new` and `/reset` also delete the memory reviewer's transcripts of the conversation, which stayed on disk under the workspace's `.loopzero/memory/sessions/`. (#90)
+- `loopclaw`: the packaged `CHANGELOG.md` lists the 0.6.5 fixes under 0.6.5; the 0.6.5 tarball listed them as unreleased. (#91)
+
 ## [loopzero-agents 0.6.0, create-loopzero 0.3.4, loopzero 0.7.5] - 2026-12-12
 
 ### Changed
