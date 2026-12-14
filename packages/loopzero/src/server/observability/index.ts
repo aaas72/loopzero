@@ -8,6 +8,8 @@ export type { ObservabilityAdapter, SpanHandle, SpanAttributes } from './adapter
 export { NoopObservabilityAdapter } from './adapters/noop.js'
 export { ConsoleObservabilityAdapter } from './adapters/console.js'
 export { LoopScaleCloudObservabilityAdapter } from './adapters/loopscale-cloud.js'
+export { otlpAdapter } from './adapters/otlp.js'
+export type { OtlpAdapterOptions } from './adapters/otlp.js'
 export { resolveAdapter } from './adapter-registry.js'
 export { createObservabilityPlugin } from './middleware.js'
 export { defineObservabilityAdapter } from './define-adapter.js'

@@ -349,7 +349,7 @@
             "dist/route-policy-<hash>.d.ts#RouteSubject"
           ],
           "internals": {
-            "dist/adapters/agent-mount.d.ts#AgentAuxRoute": "type AgentAuxRoute = {\n    readonly kind: 'card';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'approvals';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'run-stream';\n    readonly agent: AgentNode;\n    readonly runId: string;\n} | {\n    readonly kind: 'thread-stream';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'thread-message';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'mcp';\n    readonly agent: AgentNode;\n    readonly mod: unknown;\n};",
+            "dist/adapters/agent-mount.d.ts#AgentAuxRoute": "type AgentAuxRoute = {\n    readonly kind: 'card';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'approvals';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'run-stream';\n    readonly agent: AgentNode;\n    readonly runId: string;\n} | {\n    readonly kind: 'thread-stream';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'thread-message';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'mcp';\n    readonly agent: AgentNode;\n    readonly mod: unknown;\n} | {\n    readonly kind: 'mcp-server-card';\n    readonly agent: AgentNode;\n    readonly card: unknown;\n};",
             "dist/adapters/agent-mount.d.ts#AgentSubjectResolver": "type AgentSubjectResolver = () => RouteSubject | null | Promise<RouteSubject | null>;",
             "dist/adapters/agent-mount.d.ts#ApiKeyResolver": "type ApiKeyResolver = (modelId: string | undefined, plugins?: readonly unknown[]) => string;",
             "dist/adapters/agent-mount.d.ts#AuxRouteDeps": "interface AuxRouteDeps {\n    agents: readonly AgentNode[];\n    loadModule: (filePath: string) => Promise<unknown>;\n    baseUrl: string;\n    csrfMode?: CsrfMode;\n    appVersion?: string;\n    resolveApiKey?: ApiKeyResolver;\n    resolveSubject?: AgentSubjectResolver;\n}",
@@ -423,7 +423,7 @@
             "dist/route-policy-<hash>.d.ts#RouteSubject"
           ],
           "internals": {
-            "dist/adapters/agent-mount.d.ts#AgentAuxRoute": "type AgentAuxRoute = {\n    readonly kind: 'card';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'approvals';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'run-stream';\n    readonly agent: AgentNode;\n    readonly runId: string;\n} | {\n    readonly kind: 'thread-stream';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'thread-message';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'mcp';\n    readonly agent: AgentNode;\n    readonly mod: unknown;\n};",
+            "dist/adapters/agent-mount.d.ts#AgentAuxRoute": "type AgentAuxRoute = {\n    readonly kind: 'card';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'approvals';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'run-stream';\n    readonly agent: AgentNode;\n    readonly runId: string;\n} | {\n    readonly kind: 'thread-stream';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'thread-message';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'mcp';\n    readonly agent: AgentNode;\n    readonly mod: unknown;\n} | {\n    readonly kind: 'mcp-server-card';\n    readonly agent: AgentNode;\n    readonly card: unknown;\n};",
             "dist/adapters/agent-mount.d.ts#AgentSubjectResolver": "type AgentSubjectResolver = () => RouteSubject | null | Promise<RouteSubject | null>;",
             "dist/adapters/agent-mount.d.ts#ApiKeyResolver": "type ApiKeyResolver = (modelId: string | undefined, plugins?: readonly unknown[]) => string;",
             "dist/adapters/agent-mount.d.ts#AuxRouteDeps": "interface AuxRouteDeps {\n    agents: readonly AgentNode[];\n    loadModule: (filePath: string) => Promise<unknown>;\n    baseUrl: string;\n    csrfMode?: CsrfMode;\n    appVersion?: string;\n    resolveApiKey?: ApiKeyResolver;\n    resolveSubject?: AgentSubjectResolver;\n}",
@@ -2280,9 +2280,17 @@
           "references": [],
           "internals": {}
         },
+        "AcpTool": {
+          "tier": "stable",
+          "declaration": "interface AcpTool extends CustomTool$1 {\n    close(): Promise<void>;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [],
+          "internals": {}
+        },
         "AcpToolConfig": {
           "tier": "stable",
-          "declaration": "interface AcpToolConfig {\n    command: string;\n    args?: string[];\n    cwd?: string;\n    env?: Record<string, string | undefined>;\n    onStderr?: (chunk: string) => void;\n    name: string;\n    description: string;\n    onPermissionRequest: (params: unknown) => {\n        granted: boolean;\n    } | Promise<{\n        granted: boolean;\n    }>;\n    timeoutMs?: number;\n    transportFactory?: (config: AcpToolConfig) => AcpToolTransport;\n}",
+          "declaration": "interface AcpToolConfig {\n    command: string;\n    args?: string[];\n    cwd?: string;\n    env?: Record<string, string | undefined>;\n    onStderr?: (chunk: string) => void;\n    name: string;\n    description: string;\n    onPermissionRequest: (params: unknown) => {\n        granted: boolean;\n    } | Promise<{\n        granted: boolean;\n    }>;\n    timeoutMs?: number;\n    persistSession?: boolean;\n    transportFactory?: (config: AcpToolConfig) => AcpToolTransport;\n}",
           "runtime": false,
           "deprecatedSince": null,
           "references": ["dist/server/agent/index.d.ts#AcpToolTransport"],
@@ -4512,12 +4520,14 @@
         },
         "LoopScaleCloudObservabilityAdapter": {
           "tier": "stable",
-          "declaration": "declare class LoopScaleCloudObservabilityAdapter implements ObservabilityAdapter {\n    readonly name = \"loopscale-cloud\";\n    private pendingSpans;\n    private isShutdown;\n    private dropped;\n    private readonly flushTimer;\n    private readonly opts;\n    constructor(options: LoopScaleCloudAdapterOptions);\n    droppedSpanCount(): number;\n    hasUnrefdFlushTimer(): boolean;\n    startSpan(name: string, attributes?: SpanAttributes, context?: SpanContextInput): SpanHandle;\n    counter(_name: string, _value: number, _attributes?: SpanAttributes): void;\n    histogram(_name: string, _value: number, _attributes?: SpanAttributes): void;\n    log(_level: 'debug' | 'info' | 'warn' | 'error', _message: string, _attributes?: SpanAttributes): void;\n    flush(): Promise<void>;\n    shutdown(): Promise<void>;\n}",
+          "declaration": "declare class LoopScaleCloudObservabilityAdapter extends OtlpHttpObservabilityAdapter {\n    constructor({ ingestUrl, token, ...rest }: LoopScaleCloudAdapterOptions);\n}",
           "runtime": true,
           "deprecatedSince": null,
           "references": [
             "dist/server/observability/index.d.ts#LoopScaleCloudAdapterOptions",
             "dist/server/observability/index.d.ts#ObservabilityAdapter",
+            "dist/server/observability/index.d.ts#OtlpHttpExportOptions",
+            "dist/server/observability/index.d.ts#OtlpHttpObservabilityAdapter",
             "dist/server/observability/index.d.ts#SpanAttributes",
             "dist/server/observability/index.d.ts#SpanContextInput",
             "dist/server/observability/index.d.ts#SpanHandle"
@@ -4525,6 +4535,8 @@
           "internals": {
             "dist/server/observability/index.d.ts#LoopScaleCloudAdapterOptions": "interface LoopScaleCloudAdapterOptions {\n    ingestUrl: string;\n    token: string;\n    flushIntervalMs?: number;\n    maxPendingSpans?: number;\n    _mockFetch?: typeof globalThis.fetch;\n}",
             "dist/server/observability/index.d.ts#ObservabilityAdapter": "interface ObservabilityAdapter {\n    readonly name: string;\n    startSpan(name: string, attributes?: SpanAttributes, context?: SpanContextInput): SpanHandle;\n    counter(name: string, value: number, attributes?: SpanAttributes): void;\n    histogram(name: string, value: number, attributes?: SpanAttributes): void;\n    log(level: 'debug' | 'info' | 'warn' | 'error', message: string, attributes?: SpanAttributes): void;\n    flush(): Promise<void>;\n    shutdown(): Promise<void>;\n}",
+            "dist/server/observability/index.d.ts#OtlpHttpExportOptions": "interface OtlpHttpExportOptions {\n    name: string;\n    url: string;\n    headers?: Record<string, string>;\n    flushIntervalMs?: number;\n    maxPendingSpans?: number;\n    _mockFetch?: typeof globalThis.fetch;\n}",
+            "dist/server/observability/index.d.ts#OtlpHttpObservabilityAdapter": "declare class OtlpHttpObservabilityAdapter implements ObservabilityAdapter {\n    private readonly exportOptions;\n    readonly name: string;\n    private pendingSpans;\n    private isShutdown;\n    private dropped;\n    private readonly flushTimer;\n    private readonly maxPendingSpans;\n    constructor(exportOptions: OtlpHttpExportOptions);\n    droppedSpanCount(): number;\n    hasUnrefdFlushTimer(): boolean;\n    startSpan(name: string, attributes?: SpanAttributes, context?: SpanContextInput): SpanHandle;\n    counter(_name: string, _value: number, _attributes?: SpanAttributes): void;\n    histogram(_name: string, _value: number, _attributes?: SpanAttributes): void;\n    log(_level: 'debug' | 'info' | 'warn' | 'error', _message: string, _attributes?: SpanAttributes): void;\n    flush(): Promise<void>;\n    shutdown(): Promise<void>;\n}",
             "dist/server/observability/index.d.ts#SpanAttributes": "type SpanAttributes = Record<string, string | number | boolean | undefined>;",
             "dist/server/observability/index.d.ts#SpanContextInput": "interface SpanContextInput {\n    readonly traceId: string;\n    readonly spanId?: string;\n    readonly parentSpanId?: string;\n}",
             "dist/server/observability/index.d.ts#SpanHandle": "interface SpanHandle {\n    setAttribute(key: string, value: string | number | boolean): void;\n    setStatus(status: 'ok' | 'error', message?: string): void;\n    end(): void;\n}"
@@ -4703,6 +4715,14 @@
         "McpResourceDescriptor": {
           "tier": "stable",
           "declaration": "interface McpResourceDescriptor {\n    uri: string;\n    name: string;\n    mimeType: 'text/html';\n    description?: string;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [],
+          "internals": {}
+        },
+        "McpServerCardDeclaration": {
+          "tier": "stable",
+          "declaration": "interface McpServerCardDeclaration {\n    readonly name: string;\n    readonly description: string;\n    readonly title?: string;\n    readonly websiteUrl?: string;\n    readonly repository?: {\n        readonly url: string;\n        readonly source: string;\n        readonly subfolder?: string;\n        readonly id?: string;\n    };\n    readonly icons?: readonly {\n        readonly src: string;\n        readonly mimeType?: string;\n        readonly sizes?: readonly string[];\n        readonly theme?: 'light' | 'dark';\n    }[];\n}",
           "runtime": false,
           "deprecatedSince": null,
           "references": [],
@@ -4921,6 +4941,14 @@
         "OpenApiDocsOptions": {
           "tier": "stable",
           "declaration": "interface OpenApiDocsOptions {\n    docsPath?: string;\n    openapiJsonPath?: string;\n    specFilePath?: string;\n    pageTitle?: string;\n    cdnUrl?: string;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [],
+          "internals": {}
+        },
+        "OtlpAdapterOptions": {
+          "tier": "stable",
+          "declaration": "interface OtlpAdapterOptions {\n    endpoint: string;\n    headers?: Record<string, string>;\n    flushIntervalMs?: number;\n    maxPendingSpans?: number;\n}",
           "runtime": false,
           "deprecatedSince": null,
           "references": [],
@@ -6912,15 +6940,17 @@
         },
         "createACPTool": {
           "tier": "stable",
-          "declaration": "declare function createACPTool(config: AcpToolConfig): CustomTool$1;",
+          "declaration": "declare function createACPTool(config: AcpToolConfig): AcpTool;",
           "runtime": true,
           "deprecatedSince": null,
           "references": [
+            "dist/server/agent/index.d.ts#AcpTool",
             "dist/server/agent/index.d.ts#AcpToolConfig",
             "dist/server/agent/index.d.ts#AcpToolTransport"
           ],
           "internals": {
-            "dist/server/agent/index.d.ts#AcpToolConfig": "interface AcpToolConfig {\n    command: string;\n    args?: string[];\n    cwd?: string;\n    env?: Record<string, string | undefined>;\n    onStderr?: (chunk: string) => void;\n    name: string;\n    description: string;\n    onPermissionRequest: (params: unknown) => {\n        granted: boolean;\n    } | Promise<{\n        granted: boolean;\n    }>;\n    timeoutMs?: number;\n    transportFactory?: (config: AcpToolConfig) => AcpToolTransport;\n}",
+            "dist/server/agent/index.d.ts#AcpTool": "interface AcpTool extends CustomTool$1 {\n    close(): Promise<void>;\n}",
+            "dist/server/agent/index.d.ts#AcpToolConfig": "interface AcpToolConfig {\n    command: string;\n    args?: string[];\n    cwd?: string;\n    env?: Record<string, string | undefined>;\n    onStderr?: (chunk: string) => void;\n    name: string;\n    description: string;\n    onPermissionRequest: (params: unknown) => {\n        granted: boolean;\n    } | Promise<{\n        granted: boolean;\n    }>;\n    timeoutMs?: number;\n    persistSession?: boolean;\n    transportFactory?: (config: AcpToolConfig) => AcpToolTransport;\n}",
             "dist/server/agent/index.d.ts#AcpToolTransport": "interface AcpToolTransport extends AcpTransport {\n    close?(): void | Promise<void>;\n}"
           }
         },
@@ -9160,6 +9190,26 @@
             "dist/server/security/index.d.ts#CspViolation": "interface CspViolation {\n    blockedUrl: string;\n    documentUrl: string;\n    violatedDirective: string;\n    effectiveDirective?: string;\n    originalPolicy?: string;\n    disposition?: 'enforce' | 'report';\n    statusCode?: number;\n    sourceFile?: string;\n    lineNumber?: number;\n    columnNumber?: number;\n}"
           }
         },
+        "otlpAdapter": {
+          "tier": "stable",
+          "declaration": "declare function otlpAdapter(options: OtlpAdapterOptions): ObservabilityAdapter;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": [
+            "dist/server/observability/index.d.ts#ObservabilityAdapter",
+            "dist/server/observability/index.d.ts#OtlpAdapterOptions",
+            "dist/server/observability/index.d.ts#SpanAttributes",
+            "dist/server/observability/index.d.ts#SpanContextInput",
+            "dist/server/observability/index.d.ts#SpanHandle"
+          ],
+          "internals": {
+            "dist/server/observability/index.d.ts#ObservabilityAdapter": "interface ObservabilityAdapter {\n    readonly name: string;\n    startSpan(name: string, attributes?: SpanAttributes, context?: SpanContextInput): SpanHandle;\n    counter(name: string, value: number, attributes?: SpanAttributes): void;\n    histogram(name: string, value: number, attributes?: SpanAttributes): void;\n    log(level: 'debug' | 'info' | 'warn' | 'error', message: string, attributes?: SpanAttributes): void;\n    flush(): Promise<void>;\n    shutdown(): Promise<void>;\n}",
+            "dist/server/observability/index.d.ts#OtlpAdapterOptions": "interface OtlpAdapterOptions {\n    endpoint: string;\n    headers?: Record<string, string>;\n    flushIntervalMs?: number;\n    maxPendingSpans?: number;\n}",
+            "dist/server/observability/index.d.ts#SpanAttributes": "type SpanAttributes = Record<string, string | number | boolean | undefined>;",
+            "dist/server/observability/index.d.ts#SpanContextInput": "interface SpanContextInput {\n    readonly traceId: string;\n    readonly spanId?: string;\n    readonly parentSpanId?: string;\n}",
+            "dist/server/observability/index.d.ts#SpanHandle": "interface SpanHandle {\n    setAttribute(key: string, value: string | number | boolean): void;\n    setStatus(status: 'ok' | 'error', message?: string): void;\n    end(): void;\n}"
+          }
+        },
         "parseChannelPath": {
           "tier": "stable",
           "declaration": "declare function parseChannelPath(urlPath: string): {\n    agent: string;\n    platform: string;\n} | null;",
@@ -10340,9 +10390,17 @@
           "references": [],
           "internals": {}
         },
+        "AcpTool": {
+          "tier": "stable",
+          "declaration": "interface AcpTool extends CustomTool$1 {\n    close(): Promise<void>;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [],
+          "internals": {}
+        },
         "AcpToolConfig": {
           "tier": "stable",
-          "declaration": "interface AcpToolConfig {\n    command: string;\n    args?: string[];\n    cwd?: string;\n    env?: Record<string, string | undefined>;\n    onStderr?: (chunk: string) => void;\n    name: string;\n    description: string;\n    onPermissionRequest: (params: unknown) => {\n        granted: boolean;\n    } | Promise<{\n        granted: boolean;\n    }>;\n    timeoutMs?: number;\n    transportFactory?: (config: AcpToolConfig) => AcpToolTransport;\n}",
+          "declaration": "interface AcpToolConfig {\n    command: string;\n    args?: string[];\n    cwd?: string;\n    env?: Record<string, string | undefined>;\n    onStderr?: (chunk: string) => void;\n    name: string;\n    description: string;\n    onPermissionRequest: (params: unknown) => {\n        granted: boolean;\n    } | Promise<{\n        granted: boolean;\n    }>;\n    timeoutMs?: number;\n    persistSession?: boolean;\n    transportFactory?: (config: AcpToolConfig) => AcpToolTransport;\n}",
           "runtime": false,
           "deprecatedSince": null,
           "references": ["dist/server/agent/index.d.ts#AcpToolTransport"],
@@ -10586,6 +10644,14 @@
           "references": [],
           "internals": {}
         },
+        "McpServerCardDeclaration": {
+          "tier": "stable",
+          "declaration": "interface McpServerCardDeclaration {\n    readonly name: string;\n    readonly description: string;\n    readonly title?: string;\n    readonly websiteUrl?: string;\n    readonly repository?: {\n        readonly url: string;\n        readonly source: string;\n        readonly subfolder?: string;\n        readonly id?: string;\n    };\n    readonly icons?: readonly {\n        readonly src: string;\n        readonly mimeType?: string;\n        readonly sizes?: readonly string[];\n        readonly theme?: 'light' | 'dark';\n    }[];\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [],
+          "internals": {}
+        },
         "McpToolsOptions": {
           "tier": "stable",
           "declaration": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}",
@@ -10806,15 +10872,17 @@
         },
         "createACPTool": {
           "tier": "stable",
-          "declaration": "declare function createACPTool(config: AcpToolConfig): CustomTool$1;",
+          "declaration": "declare function createACPTool(config: AcpToolConfig): AcpTool;",
           "runtime": true,
           "deprecatedSince": null,
           "references": [
+            "dist/server/agent/index.d.ts#AcpTool",
             "dist/server/agent/index.d.ts#AcpToolConfig",
             "dist/server/agent/index.d.ts#AcpToolTransport"
           ],
           "internals": {
-            "dist/server/agent/index.d.ts#AcpToolConfig": "interface AcpToolConfig {\n    command: string;\n    args?: string[];\n    cwd?: string;\n    env?: Record<string, string | undefined>;\n    onStderr?: (chunk: string) => void;\n    name: string;\n    description: string;\n    onPermissionRequest: (params: unknown) => {\n        granted: boolean;\n    } | Promise<{\n        granted: boolean;\n    }>;\n    timeoutMs?: number;\n    transportFactory?: (config: AcpToolConfig) => AcpToolTransport;\n}",
+            "dist/server/agent/index.d.ts#AcpTool": "interface AcpTool extends CustomTool$1 {\n    close(): Promise<void>;\n}",
+            "dist/server/agent/index.d.ts#AcpToolConfig": "interface AcpToolConfig {\n    command: string;\n    args?: string[];\n    cwd?: string;\n    env?: Record<string, string | undefined>;\n    onStderr?: (chunk: string) => void;\n    name: string;\n    description: string;\n    onPermissionRequest: (params: unknown) => {\n        granted: boolean;\n    } | Promise<{\n        granted: boolean;\n    }>;\n    timeoutMs?: number;\n    persistSession?: boolean;\n    transportFactory?: (config: AcpToolConfig) => AcpToolTransport;\n}",
             "dist/server/agent/index.d.ts#AcpToolTransport": "interface AcpToolTransport extends AcpTransport {\n    close?(): void | Promise<void>;\n}"
           }
         },
@@ -15634,12 +15702,14 @@
         },
         "LoopScaleCloudObservabilityAdapter": {
           "tier": "stable",
-          "declaration": "declare class LoopScaleCloudObservabilityAdapter implements ObservabilityAdapter {\n    readonly name = \"loopscale-cloud\";\n    private pendingSpans;\n    private isShutdown;\n    private dropped;\n    private readonly flushTimer;\n    private readonly opts;\n    constructor(options: LoopScaleCloudAdapterOptions);\n    droppedSpanCount(): number;\n    hasUnrefdFlushTimer(): boolean;\n    startSpan(name: string, attributes?: SpanAttributes, context?: SpanContextInput): SpanHandle;\n    counter(_name: string, _value: number, _attributes?: SpanAttributes): void;\n    histogram(_name: string, _value: number, _attributes?: SpanAttributes): void;\n    log(_level: 'debug' | 'info' | 'warn' | 'error', _message: string, _attributes?: SpanAttributes): void;\n    flush(): Promise<void>;\n    shutdown(): Promise<void>;\n}",
+          "declaration": "declare class LoopScaleCloudObservabilityAdapter extends OtlpHttpObservabilityAdapter {\n    constructor({ ingestUrl, token, ...rest }: LoopScaleCloudAdapterOptions);\n}",
           "runtime": true,
           "deprecatedSince": null,
           "references": [
             "dist/server/observability/index.d.ts#LoopScaleCloudAdapterOptions",
             "dist/server/observability/index.d.ts#ObservabilityAdapter",
+            "dist/server/observability/index.d.ts#OtlpHttpExportOptions",
+            "dist/server/observability/index.d.ts#OtlpHttpObservabilityAdapter",
             "dist/server/observability/index.d.ts#SpanAttributes",
             "dist/server/observability/index.d.ts#SpanContextInput",
             "dist/server/observability/index.d.ts#SpanHandle"
@@ -15647,6 +15717,8 @@
           "internals": {
             "dist/server/observability/index.d.ts#LoopScaleCloudAdapterOptions": "interface LoopScaleCloudAdapterOptions {\n    ingestUrl: string;\n    token: string;\n    flushIntervalMs?: number;\n    maxPendingSpans?: number;\n    _mockFetch?: typeof globalThis.fetch;\n}",
             "dist/server/observability/index.d.ts#ObservabilityAdapter": "interface ObservabilityAdapter {\n    readonly name: string;\n    startSpan(name: string, attributes?: SpanAttributes, context?: SpanContextInput): SpanHandle;\n    counter(name: string, value: number, attributes?: SpanAttributes): void;\n    histogram(name: string, value: number, attributes?: SpanAttributes): void;\n    log(level: 'debug' | 'info' | 'warn' | 'error', message: string, attributes?: SpanAttributes): void;\n    flush(): Promise<void>;\n    shutdown(): Promise<void>;\n}",
+            "dist/server/observability/index.d.ts#OtlpHttpExportOptions": "interface OtlpHttpExportOptions {\n    name: string;\n    url: string;\n    headers?: Record<string, string>;\n    flushIntervalMs?: number;\n    maxPendingSpans?: number;\n    _mockFetch?: typeof globalThis.fetch;\n}",
+            "dist/server/observability/index.d.ts#OtlpHttpObservabilityAdapter": "declare class OtlpHttpObservabilityAdapter implements ObservabilityAdapter {\n    private readonly exportOptions;\n    readonly name: string;\n    private pendingSpans;\n    private isShutdown;\n    private dropped;\n    private readonly flushTimer;\n    private readonly maxPendingSpans;\n    constructor(exportOptions: OtlpHttpExportOptions);\n    droppedSpanCount(): number;\n    hasUnrefdFlushTimer(): boolean;\n    startSpan(name: string, attributes?: SpanAttributes, context?: SpanContextInput): SpanHandle;\n    counter(_name: string, _value: number, _attributes?: SpanAttributes): void;\n    histogram(_name: string, _value: number, _attributes?: SpanAttributes): void;\n    log(_level: 'debug' | 'info' | 'warn' | 'error', _message: string, _attributes?: SpanAttributes): void;\n    flush(): Promise<void>;\n    shutdown(): Promise<void>;\n}",
             "dist/server/observability/index.d.ts#SpanAttributes": "type SpanAttributes = Record<string, string | number | boolean | undefined>;",
             "dist/server/observability/index.d.ts#SpanContextInput": "interface SpanContextInput {\n    readonly traceId: string;\n    readonly spanId?: string;\n    readonly parentSpanId?: string;\n}",
             "dist/server/observability/index.d.ts#SpanHandle": "interface SpanHandle {\n    setAttribute(key: string, value: string | number | boolean): void;\n    setStatus(status: 'ok' | 'error', message?: string): void;\n    end(): void;\n}"
@@ -15703,6 +15775,14 @@
             "dist/server/observability/index.d.ts#SpanContextInput": "interface SpanContextInput {\n    readonly traceId: string;\n    readonly spanId?: string;\n    readonly parentSpanId?: string;\n}",
             "dist/server/observability/index.d.ts#SpanHandle": "interface SpanHandle {\n    setAttribute(key: string, value: string | number | boolean): void;\n    setStatus(status: 'ok' | 'error', message?: string): void;\n    end(): void;\n}"
           }
+        },
+        "OtlpAdapterOptions": {
+          "tier": "stable",
+          "declaration": "interface OtlpAdapterOptions {\n    endpoint: string;\n    headers?: Record<string, string>;\n    flushIntervalMs?: number;\n    maxPendingSpans?: number;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [],
+          "internals": {}
         },
         "RequestLog": {
           "tier": "stable",
@@ -15872,6 +15952,26 @@
           "internals": {
             "dist/server/observability/index.d.ts#LoggerFn": "type LoggerFn = (log: RequestLog) => void;",
             "dist/server/observability/index.d.ts#RequestLog": "interface RequestLog {\n    level: string;\n    method: string;\n    url: string;\n    status: number;\n    duration: number;\n    requestId: string;\n    timestamp: string;\n}"
+          }
+        },
+        "otlpAdapter": {
+          "tier": "stable",
+          "declaration": "declare function otlpAdapter(options: OtlpAdapterOptions): ObservabilityAdapter;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": [
+            "dist/server/observability/index.d.ts#ObservabilityAdapter",
+            "dist/server/observability/index.d.ts#OtlpAdapterOptions",
+            "dist/server/observability/index.d.ts#SpanAttributes",
+            "dist/server/observability/index.d.ts#SpanContextInput",
+            "dist/server/observability/index.d.ts#SpanHandle"
+          ],
+          "internals": {
+            "dist/server/observability/index.d.ts#ObservabilityAdapter": "interface ObservabilityAdapter {\n    readonly name: string;\n    startSpan(name: string, attributes?: SpanAttributes, context?: SpanContextInput): SpanHandle;\n    counter(name: string, value: number, attributes?: SpanAttributes): void;\n    histogram(name: string, value: number, attributes?: SpanAttributes): void;\n    log(level: 'debug' | 'info' | 'warn' | 'error', message: string, attributes?: SpanAttributes): void;\n    flush(): Promise<void>;\n    shutdown(): Promise<void>;\n}",
+            "dist/server/observability/index.d.ts#OtlpAdapterOptions": "interface OtlpAdapterOptions {\n    endpoint: string;\n    headers?: Record<string, string>;\n    flushIntervalMs?: number;\n    maxPendingSpans?: number;\n}",
+            "dist/server/observability/index.d.ts#SpanAttributes": "type SpanAttributes = Record<string, string | number | boolean | undefined>;",
+            "dist/server/observability/index.d.ts#SpanContextInput": "interface SpanContextInput {\n    readonly traceId: string;\n    readonly spanId?: string;\n    readonly parentSpanId?: string;\n}",
+            "dist/server/observability/index.d.ts#SpanHandle": "interface SpanHandle {\n    setAttribute(key: string, value: string | number | boolean): void;\n    setStatus(status: 'ok' | 'error', message?: string): void;\n    end(): void;\n}"
           }
         },
         "resolveAdapter": {
