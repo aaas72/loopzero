@@ -68,6 +68,7 @@ export type {
   McpResourceDescriptor,
   McpResourceContents,
 } from './mcp-app-resources.js'
+export type { McpServerCardDeclaration } from './mcp-server-card.js'
 
 /**
  * M79 / ADR 0041 — the provider resolver becomes REACHABLE.

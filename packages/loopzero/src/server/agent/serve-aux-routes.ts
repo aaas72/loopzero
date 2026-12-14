@@ -59,6 +59,7 @@ import {
 } from './list-approvals-handler.js'
 import { extractAppResources } from './mcp-app-resources.js'
 import { isMcpPath, handleMcpJsonRpc, parseMcpHttpBody } from './mcp-handler.js'
+import { handleMcpServerCard, isMcpServerCardPath, readMcpServerCard } from './mcp-server-card.js'
 import { getRunEventCache } from './run-event-cache.js'
 
 /** JSON error envelope (mirrors mount-agent.ts:37 — the parity source for the MCP CSRF gate). */
@@ -120,6 +121,7 @@ export type AgentAuxRoute =
   | { readonly kind: 'thread-stream'; readonly agent: AgentNode; readonly sessionId: string }
   | { readonly kind: 'thread-message'; readonly agent: AgentNode; readonly sessionId: string }
   | { readonly kind: 'mcp'; readonly agent: AgentNode; readonly mod: unknown }
+  | { readonly kind: 'mcp-server-card'; readonly agent: AgentNode; readonly card: unknown }
 
 /**
  * Resolve `name` to a discovered agent and build a route from it, or `null` when there is no name
@@ -209,6 +211,24 @@ async function matchPostAuxRoute(
 }
 
 /**
+ * The agent's MCP Server Card (GET, and the OPTIONS preflight a cross-origin `If-None-Match` needs).
+ * Owned only when the agent opted into MCP AND declares `mcpServerCard`, so an agent that publishes
+ * nothing falls through to 404 like any other unknown path.
+ */
+async function matchServerCardRoute(
+  verb: string,
+  urlPath: string,
+  deps: AuxRouteDeps,
+): Promise<AgentAuxRoute | null> {
+  if (verb !== 'GET' && verb !== 'OPTIONS') return null
+  const agent = routeFor(deps, isMcpServerCardPath(urlPath), (found) => found)
+  if (agent === null) return null
+  const mod = await deps.loadModule(agent.filePath)
+  const card = readMcpServerCard(mod)
+  return isMcpExposed(mod) && card !== undefined ? { kind: 'mcp-server-card', agent, card } : null
+}
+
+/**
  * Does this dispatcher own `urlPath`? Returns the matched route, or `null` to fall through (not an
  * aux path, wrong method, unknown agent, or an agent that did not opt into MCP).
  *
@@ -229,7 +249,11 @@ export async function matchAgentAuxRoute(
   deps: AuxRouteDeps,
 ): Promise<AgentAuxRoute | null> {
   const verb = method.toUpperCase()
-  return matchGetAuxRoute(verb, urlPath, deps) ?? (await matchPostAuxRoute(verb, urlPath, deps))
+  return (
+    matchGetAuxRoute(verb, urlPath, deps) ??
+    (await matchServerCardRoute(verb, urlPath, deps)) ??
+    (await matchPostAuxRoute(verb, urlPath, deps))
+  )
 }
 
 /** What {@link admitAux} decided, and — when a policy declared one — who was admitted. */
@@ -350,6 +374,16 @@ export async function serveMatchedAuxRoute(
   }
 
   if (route.kind === 'mcp') return serveMcpRoute(route, request, deps)
+
+  // Public on purpose: the extension requires any origin to read it, and the agent asked for it by
+  // declaring `mcpServerCard`. It carries no tools and reaches nothing; the MCP route keeps the policy.
+  if (route.kind === 'mcp-server-card') {
+    return handleMcpServerCard(
+      route.card,
+      { agentName: route.agent.name, baseUrl: deps.baseUrl, appVersion: deps.appVersion },
+      request,
+    )
+  }
 
   return serveThreadRoute(route, request, deps)
 }
