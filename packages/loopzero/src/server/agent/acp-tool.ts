@@ -24,6 +24,12 @@
  * with no string `stopReason` rejects it as a refusal of `session/prompt`. A cancelled run (the `signal` the SDK
  * passes as the handler's context) rejects the call with the signal's abort reason and closes the
  * agent the same way; a run already cancelled starts no agent.
+ *
+ * With `persistSession: true` the tool keeps one agent process and one ACP session across calls,
+ * so the agent remembers earlier turns: the first call runs the handshake and every call after it
+ * sends only `session/prompt`. Calls are queued, never interleaved on the session. A turn that
+ * stops early keeps the session; any other failure, a cancelled run included, closes the agent and
+ * the next call starts a new one. `close()` ends the kept agent.
  */
 import { resolve } from 'node:path'
 
@@ -124,8 +130,20 @@ export interface AcpToolConfig {
    * past it rejects the call with {@link AcpRequestTimeoutError} and the agent process is closed.
    */
   timeoutMs?: number
+  /**
+   * Keep one agent process and one ACP session for every call of this tool, so the agent remembers
+   * earlier turns. Defaults to `false`: each call spawns its agent and closes it. With `true`, call
+   * the returned tool's `close()` when done, or the agent keeps running.
+   */
+  persistSession?: boolean
   /** Injected transport factory (defaults to spawning via {@link NodeAcpTransport}) — for tests. */
   transportFactory?: (config: AcpToolConfig) => AcpToolTransport
+}
+
+/** The tool {@link createACPTool} returns: a `CustomTool` that can end the agent it keeps. */
+export interface AcpTool extends CustomTool {
+  /** End the agent a `persistSession` tool keeps; does nothing for a tool that keeps none. */
+  close(): Promise<void>
 }
 
 /** Default per-request timeout: ten minutes, room for a long coding turn without hanging forever. */
@@ -249,13 +267,14 @@ function stopReasonOf(result: unknown): string {
   )
 }
 
-/**
- * Run one ACP turn: handshake, prompt, and the reply text streamed for the session. Updates are
- * buffered as they arrive (before `session/prompt` resolves) and filtered by the session after.
- * Only a turn that ends with `end_turn` returns its text; any other `stopReason` rejects with
- * {@link AcpTurnStoppedError}, which keeps the text.
- */
-async function runTurn(turn: Turn, cwd: string, message: string): Promise<string> {
+/** An opened ACP session, and the `session/update` notifications buffered for its current turn. */
+interface AcpSession {
+  readonly sessionId: string
+  readonly updates: unknown[]
+}
+
+/** Run the handshake: `initialize`, then `session/new`; updates are buffered from here on. */
+async function openSession(turn: Turn, cwd: string): Promise<AcpSession> {
   const updates: unknown[] = []
   turn.client.onNotification('session/update', (params) => {
     updates.push(params)
@@ -265,15 +284,31 @@ async function runTurn(turn: Turn, cwd: string, message: string): Promise<string
     clientCapabilities: {},
   })
   const sessionId = sessionIdOf(await step(turn, 'session/new', { cwd, mcpServers: [] }))
+  return { sessionId, updates }
+}
+
+/**
+ * Prompt an opened session and return the reply text streamed for it. Updates are buffered as they
+ * arrive (before `session/prompt` resolves) and filtered by the session after. Only a turn that
+ * ends with `end_turn` returns its text; any other `stopReason` rejects with
+ * {@link AcpTurnStoppedError}, which keeps the text.
+ */
+async function promptSession(turn: Turn, session: AcpSession, message: string): Promise<string> {
+  session.updates.length = 0
   const result = await step(turn, 'session/prompt', {
-    sessionId,
+    sessionId: session.sessionId,
     prompt: [{ type: 'text', text: message }],
   })
   const stopReason = stopReasonOf(result)
-  const texts = updates.map((params) => agentTextChunk(params, sessionId))
+  const texts = session.updates.map((params) => agentTextChunk(params, session.sessionId))
   const reply = texts.filter((text): text is string => text !== undefined).join('')
   if (stopReason !== 'end_turn') throw new AcpTurnStoppedError(turn.command, stopReason, reply)
   return reply
+}
+
+/** Run one ACP turn on a fresh session: handshake, then prompt. */
+async function runTurn(turn: Turn, cwd: string, message: string): Promise<string> {
+  return promptSession(turn, await openSession(turn, cwd), message)
 }
 
 function resolveTimeoutMs(config: AcpToolConfig): number {
@@ -293,6 +328,92 @@ function linkAbort(turn: Turn, signal: AbortSignal | undefined): () => void {
   return () => signal?.removeEventListener('abort', onAbort)
 }
 
+/** A transport, its client and the permission bridge, ready for a turn of `config`'s agent. */
+function connect(
+  config: AcpToolConfig,
+  makeTransport: NonNullable<AcpToolConfig['transportFactory']>,
+  timeoutMs: number,
+): { transport: AcpToolTransport; turn: Turn } {
+  const transport = makeTransport(config)
+  const turn: Turn = { client: new AcpClient(transport), command: config.command, timeoutMs }
+  turn.client.onRequest('session/request_permission', async (params) =>
+    toAcpPermissionResponse(params, await config.onPermissionRequest(params)),
+  )
+  return { transport, turn }
+}
+
+/** The message a call carries; anything else prompts with an empty message. */
+function messageOf(input: Record<string, unknown>): string {
+  return typeof input.message === 'string' ? input.message : ''
+}
+
+/**
+ * The agent and session a `persistSession` tool keeps between calls. Calls run one at a time on a
+ * queue. A failure other than an early stop closes the agent, and the next call opens a new one.
+ */
+class KeptAcpSession {
+  private kept: { transport: AcpToolTransport; turn: Turn; session: AcpSession } | undefined
+  private queue: Promise<unknown> = Promise.resolve()
+
+  constructor(
+    private readonly config: AcpToolConfig,
+    private readonly makeTransport: NonNullable<AcpToolConfig['transportFactory']>,
+    private readonly timeoutMs: number,
+  ) {}
+
+  call(input: Record<string, unknown>, ctx?: ToolContext): Promise<string> {
+    const run = this.queue.then(() => this.callNow(messageOf(input), ctx?.signal))
+    // The queue only orders calls; each caller still sees its own rejection.
+    this.queue = run.then(
+      () => undefined,
+      () => undefined,
+    )
+    return run
+  }
+
+  async close(): Promise<void> {
+    const kept = this.kept
+    this.kept = undefined
+    await kept?.transport.close?.()
+  }
+
+  private async callNow(message: string, signal: AbortSignal | undefined): Promise<string> {
+    signal?.throwIfAborted()
+    const kept = this.kept ?? (await this.open(signal))
+    kept.turn.signal = signal
+    const unlink = linkAbort(kept.turn, signal)
+    try {
+      return await promptSession(kept.turn, kept.session, message)
+    } catch (err) {
+      if (!(err instanceof AcpTurnStoppedError)) await this.close()
+      throw err
+    } finally {
+      unlink()
+    }
+  }
+
+  private async open(signal: AbortSignal | undefined) {
+    const { transport, turn } = connect(this.config, this.makeTransport, this.timeoutMs)
+    turn.signal = signal
+    const unlink = linkAbort(turn, signal)
+    try {
+      const session = await openSession(turn, resolve(this.config.cwd ?? process.cwd()))
+      const kept = { transport, turn, session }
+      this.kept = kept
+      // An agent that exits between calls is forgotten, so the next call starts a new one.
+      transport.onClose?.(() => {
+        if (this.kept === kept) this.kept = undefined
+      })
+      return kept
+    } catch (err) {
+      await transport.close?.()
+      throw err
+    } finally {
+      unlink()
+    }
+  }
+}
+
 /** One tool call: open the transport, run the turn, and always close the agent. */
 async function callAcpAgent(
   config: AcpToolConfig,
@@ -301,25 +422,17 @@ async function callAcpAgent(
   input: Record<string, unknown>,
   ctx?: ToolContext,
 ): Promise<string> {
-  const message = typeof input.message === 'string' ? input.message : ''
+  const message = messageOf(input)
   const signal = ctx?.signal
   // A run cancelled before the call starts gets no agent at all.
   signal?.throwIfAborted()
-  const transport = makeTransport(config)
+  const { transport, turn } = connect(config, makeTransport, timeoutMs)
+  turn.signal = signal
   let unlink: (() => void) | undefined
   try {
-    const turn: Turn = {
-      client: new AcpClient(transport),
-      command: config.command,
-      timeoutMs,
-      signal,
-    }
     // A cancelled run rejects the step in flight with the abort reason; the finally below then
     // closes the agent, so a cancellation does not wait for the request timeout.
     unlink = linkAbort(turn, signal)
-    turn.client.onRequest('session/request_permission', async (params) =>
-      toAcpPermissionResponse(params, await config.onPermissionRequest(params)),
-    )
     return await runTurn(turn, resolve(config.cwd ?? process.cwd()), message)
   } finally {
     unlink?.()
@@ -330,7 +443,7 @@ async function callAcpAgent(
 }
 
 /** Wrap a coding agent as a `CustomTool`. Fails fast if `onPermissionRequest` is missing. */
-export function createACPTool(config: AcpToolConfig): CustomTool {
+export function createACPTool(config: AcpToolConfig): AcpTool {
   if (typeof config.onPermissionRequest !== 'function') {
     throw new Error(
       '[loopzero] createACPTool requires onPermissionRequest (security by default — no default-allow)',
@@ -338,6 +451,10 @@ export function createACPTool(config: AcpToolConfig): CustomTool {
   }
   const timeoutMs = resolveTimeoutMs(config)
   const makeTransport = config.transportFactory ?? defaultTransport
+  const kept =
+    config.persistSession === true
+      ? new KeptAcpSession(config, makeTransport, timeoutMs)
+      : undefined
   return {
     name: config.name,
     description: config.description,
@@ -349,7 +466,12 @@ export function createACPTool(config: AcpToolConfig): CustomTool {
       required: ['message'],
     },
     handler: (input: Record<string, unknown>, ctx?: ToolContext): Promise<string> =>
-      callAcpAgent(config, makeTransport, timeoutMs, input, ctx),
+      kept === undefined
+        ? callAcpAgent(config, makeTransport, timeoutMs, input, ctx)
+        : kept.call(input, ctx),
+    close: async () => {
+      await kept?.close()
+    },
   }
 }
 

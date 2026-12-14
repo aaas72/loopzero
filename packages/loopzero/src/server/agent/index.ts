@@ -19,7 +19,7 @@ export {
   AcpTurnStoppedError,
   DEFAULT_ACP_TIMEOUT_MS,
 } from './acp-tool.js'
-export type { AcpToolConfig, AcpToolTransport } from './acp-tool.js'
+export type { AcpTool, AcpToolConfig, AcpToolTransport } from './acp-tool.js'
 export { resolveAgentCommand } from './resolve-agent-command.js'
 export { acpAgentEnv } from './acp-agent-env.js'
 export { createVendorAgentTool } from './vendor-agent-tool.js'
