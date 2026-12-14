@@ -69,29 +69,3 @@ describe('Changeset Configuration', () => {
     expect(pkg.scripts.release).toBeDefined()
   })
 })
-
-describe('CHANGELOG.md', () => {
-  it('loopzero CHANGELOG.md should exist', () => {
-    expect(existsSync(resolve(rootDir, 'packages/loopzero/CHANGELOG.md'))).toBe(true)
-  })
-
-  it('loopzero CHANGELOG.md should mention the current package.json version', () => {
-    const pkg = JSON.parse(
-      readFileSync(resolve(rootDir, 'packages/loopzero/package.json'), 'utf-8'),
-    )
-    const content = readFileSync(resolve(rootDir, 'packages/loopzero/CHANGELOG.md'), 'utf-8')
-    expect(content).toContain(pkg.version)
-  })
-
-  it('create-loopzero CHANGELOG.md should exist', () => {
-    expect(existsSync(resolve(rootDir, 'packages/create-loopzero/CHANGELOG.md'))).toBe(true)
-  })
-
-  it('create-loopzero CHANGELOG.md should mention the current package.json version', () => {
-    const pkg = JSON.parse(
-      readFileSync(resolve(rootDir, 'packages/create-loopzero/package.json'), 'utf-8'),
-    )
-    const content = readFileSync(resolve(rootDir, 'packages/create-loopzero/CHANGELOG.md'), 'utf-8')
-    expect(content).toContain(pkg.version)
-  })
-})

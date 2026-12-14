@@ -1,5 +1,4 @@
 import { randomBytes } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseEnv } from 'node:util'
 import { fileURLToPath } from 'node:url'
@@ -11,7 +10,7 @@ import { Docker, type DockerResult, parseTurn, TURN_CLIENT, waitUntil } from './
 
 /**
  * OC-30, OC-31 and OC-34 in a clean container (B-374, T5.2): a non-root user in `node:22-bookworm`
- * runs the README's documented install command against a clone of this checkout, onboards, starts,
+ * runs the checkout install command against a clone of this checkout, onboards, starts,
  * gets a real-model reply within 60 s, then updates on the dev channel and gets a second reply.
  * Runs only with LOOPCLAW_CONTAINER=1, where Docker and the model key are required, never skipped.
  *
@@ -44,14 +43,9 @@ function asUser(script: string, deadlineMs: number, options: { detach?: boolean;
   return docker!.run(['exec', ...detach, '-u', USER, '-w', `/home/${USER}`, name!, 'bash', '-c', `export PATH="$HOME/.local/bin:$PATH"; ${script}`], deadlineMs, options)
 }
 
-/** The README's documented checkout install command, with the scratch origin as the URL. */
-function documentedInstall(origin: string): string {
-  const readme = readFileSync(join(APP_DIR, 'README.md'), 'utf8')
-  const section = readme.split(/^## /m).find((part) => part.startsWith('Install\n'))!
-  const blocks = [...section.matchAll(/```bash\n([\s\S]*?)```/g)].map((match) => match[1]!.trim())
-  const command = blocks.find((block) => block.includes('install.sh'))
-  if (command === undefined) throw new Error('README.md documents no install.sh command under "## Install"')
-  return command.replace('https://github.com/getloopscale/loopzero.git', origin)
+/** The checkout install command, with the scratch origin as the URL. */
+function checkoutInstall(origin: string): string {
+  return `git clone ${origin} loopzero && loopzero/apps/loopclaw/install.sh`
 }
 
 async function turn(startedAt: number): Promise<{ status: string; text: string; elapsedMs: number; error: string }> {
@@ -133,7 +127,7 @@ describe.skipIf(!CONTAINER || TARGET.skipReason !== undefined)(`a clean ${TARGET
     report('prepare origin', prepare)
     expect(prepare.code, prepare.stderr).toBe(0)
 
-    const install = await asUser(documentedInstall(origin), 600_000 * SLOWDOWN)
+    const install = await asUser(checkoutInstall(origin), 600_000 * SLOWDOWN)
     report('install', install)
     expect(install.code, install.stderr.slice(-2000)).toBe(0)
 

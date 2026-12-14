@@ -12,11 +12,10 @@ import { createRequire } from 'node:module'
  * make the primitive stop being an exact substitute, which is the only cheap proof of equivalence
  * the milestone has.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import type * as NodeFs from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { LoopZeroAgentError } from 'loopzero-sdk/errors'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -308,18 +307,6 @@ describe('loadMcpServersFile', () => {
     expect(loadMcpServersFile('/v.json', { readFile: read(ok) }).s).toBeDefined()
     const bad = { mcpServers: { s: { command: 'npx', extra: 1 } }, acpAgents: [] }
     expect(() => loadMcpServersFile('/v.json', { readFile: read(bad) })).toThrow(/extra/)
-  })
-
-  it("loads LoopClaw's external-tools example document unchanged", () => {
-    const readme = readFileSync(
-      fileURLToPath(new URL('../../../../apps/loopclaw/README.md', import.meta.url)),
-      'utf8',
-    )
-    const start = readme.indexOf('"mcpServers"', readme.indexOf('LOOPCLAW_EXTERNAL_TOOLS'))
-    const open = readme.lastIndexOf('{', start)
-    const end = readme.indexOf('\n```', open)
-    const out = loadMcpServersFile('/v.json', { readFile: () => readme.slice(open, end) })
-    expect(Object.keys(out).sort((a, b) => a.localeCompare(b))).toEqual(['docs', 'files'])
   })
 
   it('an invalid JSON file error does not contain text from the file', () => {

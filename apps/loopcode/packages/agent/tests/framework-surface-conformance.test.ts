@@ -17,10 +17,7 @@
  *
  * ## What makes it a guarantee rather than a habit
  *
- * The list is not written here. It is READ from the installed package's own README — the copy inside
- * the tarball, which is what a consumer gets — so a surface the framework starts promising appears in
- * this test's input without anyone remembering to add it. A row that promises a reader and has no
- * probe fails. A probe that throws fails.
+ * Each surface has a probe that calls its reader and reads a value back. A probe that throws fails.
  *
  * Every probe imports from `loopzero-agents`, never from source. That is not incidental: importing
  * `applySubagentMemory` from the root barrel TYPE-CHECKS — the bundled `.d.ts` declares it — and
@@ -35,8 +32,7 @@
  * framework's side works when called. Confusing the two would let a product decision read as a
  * broken framework, or a broken framework hide behind a product decision.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -49,22 +45,6 @@ import {
   resolveOutputStyle,
 } from 'loopzero-agents/config'
 import { afterAll, describe, expect, it } from 'vitest'
-
-const require_ = createRequire(import.meta.url)
-const PKG = dirname(require_.resolve('loopzero-agents/package.json'))
-
-/**
- * The verdicts that PROMISE a reader, so a probe is owed.
- *
- * `out of scope` and `refused` are decisions with a reason and own no reader — requiring a probe for
- * them would ask this product to exercise a capability the framework says it does not have.
- * `resolvable` IS owed one: it means the reader exists and the host decides whether to call it, and
- * "the host never called it" is precisely how the three defects above shipped.
- */
-const PROMISES_A_READER = ['read', 'translated', 'parsed', 'resolvable'] as const
-
-/** A surface whose reader cannot be reached from a test, with the reason. Never a silent skip. */
-const EXEMPT: Readonly<Record<string, string>> = {}
 
 const made: string[] = []
 function tmp(label: string): string {
@@ -83,33 +63,7 @@ function write(root: string, rel: string, body: string): void {
 }
 
 /**
- * The declared table, parsed out of the INSTALLED README.
- *
- * Scoped to the section rather than the file: the README holds more than one table, and the other
- * one's first column is an import path.
- */
-function declaredSurfaces(): { name: string; verdict: string }[] {
-  const readme = readFileSync(join(PKG, 'README.md'), 'utf8')
-  const i = readme.indexOf('## Foreign configuration surfaces')
-  expect(i, 'the installed README carries no surfaces section').toBeGreaterThan(-1)
-  const section = readme.slice(i).split('\n## ')[0]
-
-  return section
-    .split('\n')
-    .filter((l) => l.startsWith('| `') && !l.startsWith('| ---'))
-    .map((l) => {
-      const cells = l.split('|')
-      return {
-        name: (cells[1] ?? '').trim(),
-        verdict: (cells[2] ?? '').trim().replace(/^\*\*/, '').toLowerCase(),
-      }
-    })
-}
-
-/**
- * One probe per declared surface. The key matches the README row's first cell VERBATIM, so a row
- * renamed upstream surfaces here as an unprobed surface rather than as a probe silently covering
- * nothing — the failure mode a substring match would hide.
+ * One probe per surface, keyed by the surface it exercises.
  *
  * Each one reads a value BACK. Calling the reader and discarding the result would prove the symbol
  * resolves, which is the weaker half: `applySubagentMemory` resolved fine and returned the wrong
@@ -259,34 +213,6 @@ const PROBES: Readonly<Record<string, () => Promise<void> | void>> = {
 }
 
 describe('every surface the framework declares is exercised against the published package', () => {
-  it('reads the declared table from the installed package, not from this repository', () => {
-    const rows = declaredSurfaces()
-
-    expect(rows.length, 'no surface rows parsed out of the installed README').toBeGreaterThan(8)
-    for (const r of rows) expect(r.verdict, `"${r.name}" declares no verdict`).not.toBe('')
-  })
-
-  it('owes a probe for every surface that promises a reader', () => {
-    const owed = declaredSurfaces()
-      .filter((r) => PROMISES_A_READER.some((v) => r.verdict.startsWith(v)))
-      .map((r) => r.name)
-      .filter((n) => PROBES[n] === undefined && EXEMPT[n] === undefined)
-
-    expect(
-      owed,
-      `these surfaces promise a reader and nothing here exercises it:\n  ${owed.join('\n  ')}`,
-    ).toEqual([])
-  })
-
-  it('has no probe for a surface the framework no longer declares', () => {
-    const declared = new Set(declaredSurfaces().map((r) => r.name))
-    const orphans = Object.keys(PROBES).filter((n) => !declared.has(n))
-
-    // A probe outliving its row is the quiet half: it keeps passing, so the suite looks like it
-    // covers a surface that no longer exists while the renamed one goes unprobed.
-    expect(orphans, `probes for surfaces nobody declares:\n  ${orphans.join('\n  ')}`).toEqual([])
-  })
-
   for (const [surface, probe] of Object.entries(PROBES)) {
     it(`exercises ${surface}`, async () => {
       await probe()

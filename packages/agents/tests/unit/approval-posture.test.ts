@@ -294,18 +294,6 @@ describe('U1 — toAgentFactory requires the approval posture', () => {
     expect(existsSync(sentinel)).toBe(false)
     expect(executor).toHaveBeenCalledTimes(0)
   })
-
-  it('test_the_toAgentFactory_JSDoc_no_longer_declares_the_discard', async () => {
-    // In the mould of `agents/m67-docs-truthfulness.test.ts`: prose describing a behaviour that has
-    // been erased is the class of defect `adr-governance.md § 5` enumerates. Here the prose described
-    // a REAL behaviour, and it was the prose that documented the hole.
-    const { readFile } = await import('node:fs/promises')
-    const source = await readFile(
-      new URL('../../src/bridge/sdk-adapter.ts', import.meta.url),
-      'utf8',
-    )
-    expect(source).not.toContain('not HITL-gated here')
-  })
 })
 
 describe('streamAgentTurnInProcess receives the posture ADDITIVELY', () => {

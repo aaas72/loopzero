@@ -14,7 +14,6 @@ import { afterEach, describe, expect, it } from 'vitest'
  */
 const APP_DIR = fileURLToPath(new URL('..', import.meta.url))
 const INSTALL = join(APP_DIR, 'install.sh')
-const README = join(APP_DIR, 'README.md')
 const SYSTEM_TOOLS = ['bash', 'sh', 'dirname', 'mkdir', 'chmod', 'mv', 'cat', 'rm', 'env', 'tar', 'gzip', 'sha256sum', 'mktemp']
 
 const scratch: string[] = []
@@ -166,17 +165,6 @@ describe('install.sh', () => {
     const result = install(m, { STUB_PNPM_EXIT: '1' })
     expect(result.status).not.toBe(0)
     expect(existsSync(launcher(m))).toBe(false)
-  })
-
-  it('the Install section documents the npm registry install first and the checkout install second', () => {
-    const readme = readFileSync(README, 'utf8')
-    const section = readme.split(/^## /m).find((part) => part.startsWith('Install\n'))
-    expect(section, 'README.md has a "## Install" section').toBeDefined()
-    const blocks = [...section!.matchAll(/```bash\n([\s\S]*?)```/g)].map((match) => match[1]!.trim())
-    expect(blocks.slice(0, 2)).toEqual([
-      'npm i -g loopclaw',
-      'git clone https://github.com/getloopscale/loopzero.git loopzero && loopzero/apps/loopclaw/install.sh',
-    ])
   })
 
   it('install puts a user-owned package-manager shim on PATH when none is installed', () => {

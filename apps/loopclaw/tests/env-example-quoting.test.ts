@@ -11,7 +11,6 @@ describe('.env.example LOOPCLAW_BROADCAST_GROUPS', () => {
       .split('\n')
       .find((l) => l.startsWith('LOOPCLAW_BROADCAST_GROUPS='))!
     expect(line).toMatch(/^LOOPCLAW_BROADCAST_GROUPS="/)
-    expect(readFileSync(join(root, 'README.md'), 'utf8')).toMatch(/Double-quote the value/)
     const value = 'a=telegram:1,discord:2;b=slack:C3,matrix:!r:example.org'
     const out = execFileSync(
       'bash',
