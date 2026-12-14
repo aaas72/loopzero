@@ -20,8 +20,8 @@ import type { RetryOptions } from 'loopzero-sdk/retry'
 
 import type { CompiledAgentOptions, CompiledTool } from '../bridge/agent-compiler.js'
 import type { StreamEvent } from '../bridge/agent-sse-handler.js'
-import type { DelegationResult } from '../bridge/delegation-types.js'
-import { createSdkAgentStream } from '../bridge/sdk-adapter.js'
+import { DelegationError, type DelegationResult } from '../bridge/delegation-types.js'
+import { type BridgeImage, createSdkAgentStream } from '../bridge/sdk-adapter.js'
 import { moderateOutputStream, runInputGuards, textPayloadExtractor } from '../guardrails/index.js'
 import { mirrorModeratedText } from '../guardrails/terminal-frame.js'
 import type { BudgetOptions, MainLoopMeta, ReasoningEffort } from '../types.js'
@@ -164,6 +164,13 @@ export interface AgentRunnerRunOptions {
    * the stream. Absent ⇒ `createSdkAgentStream` (the default runtime).
    */
   readonly streamFactory?: RoundStreamFactory
+  /**
+   * Images the model reads with the task, such as screenshots or video frames to review. They go
+   * with the first round only: later rounds continue the same session, which already holds them.
+   * Input guardrails read the task's text and not the images. A `streamFactory` cannot carry
+   * images, so giving both is refused with a `DelegationError`.
+   */
+  readonly images?: readonly BridgeImage[]
   /**
    * V4-P: per-round transient retry. When set, the START of each reflective round (factory
    * creation + first event, before any event is yielded) is wrapped in the SDK `withRetry` —
@@ -353,9 +360,15 @@ export class AgentRunner {
     // V4-R: a caller-injected factory drives the loop directly (tests / custom transport); absent ⇒
     // the SDK adapter. V4-L.2 + V4-L.3 (Axis-A SWAP): the per-request overrides forwarded to Agent.create.
     // `model` resolves against compiled.model in the adapter (single resolution site).
-    const streamFactory =
-      opts.streamFactory ??
+    const hasImages = opts.images !== undefined && opts.images.length > 0
+    if (hasImages && opts.streamFactory)
+      throw new DelegationError(
+        this.agentName,
+        new Error('images cannot be sent through a custom streamFactory; drop one of the two'),
+      )
+    const sdkStream = (images: readonly BridgeImage[] | undefined): RoundStreamFactory =>
       createSdkAgentStream(this.compiled, tools, opts.apiKey, {
+        ...(images ? { images } : {}),
         model: opts.model,
         reasoningEffort: opts.reasoningEffort, // M1: per-run extended-thinking effort
         parseThinkTags: opts.parseThinkTags, // M2: per-run <think>-tag extraction opt-in
@@ -369,6 +382,11 @@ export class AgentRunner {
         budgetTracker: opts.budgetTracker,
         sdkTools: opts.sdkTools, // V4-Q: pre-built SDK tools forwarded raw
       })
+    const streamFactory =
+      opts.streamFactory ??
+      (hasImages
+        ? imagesOnFirstRound(sdkStream(opts.images), sdkStream(undefined))
+        : sdkStream(undefined))
     const sessionId = opts.sessionId ?? `runner-${crypto.randomUUID()}`
     return runReflectiveLoopStream(streamFactory, message, sessionId, {
       loop,
@@ -427,6 +445,23 @@ interface AgentRunnerSpec {
   readonly strategy?: MainLoopMeta['strategy']
   readonly maxIterations?: number
   readonly compaction?: { name: string; keepTokens?: number }
+}
+
+/**
+ * A round factory whose first round sends the images and every later one sends text only: the
+ * rounds share one session, so the model still has the images, and sending them again would bill
+ * their tokens on every round.
+ */
+function imagesOnFirstRound(
+  withImages: RoundStreamFactory,
+  textOnly: RoundStreamFactory,
+): RoundStreamFactory {
+  let sent = false
+  return (message, sessionId, opts) => {
+    if (sent) return textOnly(message, sessionId, opts)
+    sent = true
+    return withImages(message, sessionId, opts)
+  }
 }
 
 /** Fluent builder — accumulates config; `build()` is the compile boundary. */
