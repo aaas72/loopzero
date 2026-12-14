@@ -1,5 +1,11 @@
 # loopzero-host
 
+## 0.6.0
+
+### Minor Changes
+
+- b69a6e4: `browserMcpServer({ mode: 'isolated', storageState })` starts each isolated session from a Playwright storage state file, so an agent can begin signed in without being handed credentials. The path must be absolute; a relative one throws `HostError` with code `browser_storage_state` (#106).
+
 ## 0.5.0
 
 ### Minor Changes

@@ -1,5 +1,18 @@
 # loopzero
 
+## 0.8.0
+
+### Minor Changes
+
+- 0b83c65: `createACPTool({ persistSession: true })` keeps one coding agent process and one ACP session across the tool's calls, so the agent remembers earlier turns; calls are queued, and the returned tool's new `close()` ends the agent. A failed turn or an agent that exited makes the next call start a new one. Without the option each call still spawns and closes its own agent (#105).
+- 73ca86f: An agent that opts into MCP can publish an MCP Server Card: with `export const mcpServerCard = { name, description }` beside `export const mcp = true`, `GET /api/agents/<name>/mcp/server-card` answers `application/mcp-server-card+json` from any origin, with the app's version, the MCP route's address, `Cache-Control` and an ETag. The card skips the agent's `policy` and the MCP route keeps it. `McpServerCardDeclaration` is the declared shape (#104).
+- 6496d57: The MCP server answers `initialize` with a real version instead of `"1.0"`: the app's `package.json` version on the routes the dev server, `loopzero start` and `loopzero mcp` serve, and the loopzero version otherwise. `McpToolsOptions.serverInfo` sets the version and a display `title` for a server built from a tool list, and `serveMcpStdio` takes the same options (#101).
+- 11db01e: `otlpAdapter({ endpoint, headers })` in `loopzero/server/observability` exports the server's spans to any OpenTelemetry collector as OTLP/HTTP JSON at `<endpoint>/v1/traces`, for `observability.provider`. It refuses an endpoint that is not an http(s) URL. The `loopscale-cloud` adapter now extends the same batching exporter, so its `name` is typed `string` where it was the literal `'loopscale-cloud'`; the value is unchanged (#107).
+
+### Patch Changes
+
+- 4046e09: A tool served over MCP that returns image blocks now answers `tools/call` with MCP `image` parts ([#99](https://github.com/getloopscale/loopzero/issues/99)). The server turned any result that was not a string into JSON text, so an MCP client received the blocks as a string such as `[{"type":"image",...}]` and never saw the image. An array of SDK content blocks (`text` and base64 `image`) now maps part for part; a string or any other value is one `text` part, as before.
+
 ## 0.7.6
 
 ### Patch Changes
@@ -956,8 +969,8 @@
   A nested-layout project with no agents — the layout `create-loopzero` scaffolds — was told, on every dev
   start and every build that reached this path:
 
-                                                                                              [loopzero] agentsDir "agents" resolves to "<root>/src/agents", which is not a directory, so NO agents
-                                                                                              were found and every /api/agents/* route will 404.
+                                                                                                [loopzero] agentsDir "agents" resolves to "<root>/src/agents", which is not a directory, so NO agents
+                                                                                                were found and every /api/agents/* route will 404.
 
   About routes it does not have, and a directory it never configured. Two defects in one line.
 
