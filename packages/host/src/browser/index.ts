@@ -39,6 +39,12 @@ interface BrowserMcpServerBase {
 export interface IsolatedBrowserOptions extends BrowserMcpServerBase {
   /** Headless Chromium on a fresh profile per session. */
   readonly mode: 'isolated'
+  /**
+   * Absolute path of a Playwright storage state file (cookies and local storage, as
+   * `context.storageState({ path })` writes it). Each session starts with it, so the agent begins
+   * signed in. A relative path throws a `HostError` (`browser_storage_state`).
+   */
+  readonly storageState?: string
 }
 
 export interface SharedBrowserOptions extends BrowserMcpServerBase {
@@ -76,6 +82,7 @@ const ISOLATED_PLAYWRIGHT_CONFIG = JSON.stringify({
  */
 export function resolvePlaywrightMcpCli(): string {
   const manifestPath = createRequire(import.meta.url).resolve('@playwright/mcp/package.json')
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- the manifest require.resolve found for our own dependency
   const { bin } = JSON.parse(readFileSync(manifestPath, 'utf8')) as { readonly bin?: unknown }
   const entry =
     typeof bin === 'string'
@@ -84,6 +91,39 @@ export function resolvePlaywrightMcpCli(): string {
   if (typeof entry !== 'string')
     throw new HostError('browser_no_cli', `${manifestPath} declares no playwright-mcp bin`)
   return join(dirname(manifestPath), entry)
+}
+
+/** Throws the `HostError` a malformed option deserves, before anything is resolved or spawned. */
+function assertBrowserOptions(options: BrowserMcpServerOptions): void {
+  if (options.outputDir !== undefined && !isAbsolute(options.outputDir)) {
+    throw new HostError(
+      'browser_output_dir',
+      `outputDir must be an absolute path, got "${options.outputDir}"`,
+    )
+  }
+  if (
+    options.mode === 'isolated' &&
+    options.storageState !== undefined &&
+    !isAbsolute(options.storageState)
+  ) {
+    throw new HostError(
+      'browser_storage_state',
+      `storageState must be an absolute path, got "${options.storageState}"`,
+    )
+  }
+  if (options.mode === 'shared' && options.cdpEndpoint === '') {
+    throw new HostError(
+      'browser_cdp_endpoint',
+      'shared mode needs the cdpEndpoint of a started shared browser',
+    )
+  }
+}
+
+/** The Playwright MCP flags of an isolated session, with its storage state when one is given. */
+function isolatedArgs(options: IsolatedBrowserOptions): string[] {
+  const args = ['--headless', '--isolated']
+  if (options.storageState !== undefined) args.push('--storage-state', options.storageState)
+  return args
 }
 
 /**
@@ -99,27 +139,14 @@ export function browserMcpServer(
   options: BrowserMcpServerOptions,
   deps: BrowserMcpServerDeps = {},
 ): McpServerConfig {
-  if (options.outputDir !== undefined && !isAbsolute(options.outputDir)) {
-    throw new HostError(
-      'browser_output_dir',
-      `outputDir must be an absolute path, got "${options.outputDir}"`,
-    )
-  }
-  if (options.mode === 'shared' && options.cdpEndpoint === '') {
-    throw new HostError(
-      'browser_cdp_endpoint',
-      'shared mode needs the cdpEndpoint of a started shared browser',
-    )
-  }
+  assertBrowserOptions(options)
   const cliPath = (deps.resolveCli ?? resolvePlaywrightMcpCli)()
   const proxyPath = deps.proxyPath ?? fileURLToPath(new URL('./proxy-entry.js', import.meta.url))
   const proxyArgs: string[] = []
   if (options.outputDir !== undefined) proxyArgs.push('--output-dir', options.outputDir)
   for (const name of options.deny ?? []) proxyArgs.push('--deny', name)
   const serverArgs =
-    options.mode === 'shared'
-      ? ['--cdp-endpoint', options.cdpEndpoint]
-      : ['--headless', '--isolated']
+    options.mode === 'shared' ? ['--cdp-endpoint', options.cdpEndpoint] : isolatedArgs(options)
   if (options.mode === 'isolated') proxyArgs.push('--playwright-config', ISOLATED_PLAYWRIGHT_CONFIG)
   const cdpHeaders = options.mode === 'shared' ? options.cdpHeaders : undefined
   return {
