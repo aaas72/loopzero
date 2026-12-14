@@ -1,5 +1,12 @@
 # loopzero
 
+## 0.7.6
+
+### Patch Changes
+
+- Updated dependencies [f2e9b48]
+  - loopzero-agents@0.7.0
+
 ## 0.7.5
 
 ### Patch Changes
@@ -949,8 +956,8 @@
   A nested-layout project with no agents — the layout `create-loopzero` scaffolds — was told, on every dev
   start and every build that reached this path:
 
-                                                                                            [loopzero] agentsDir "agents" resolves to "<root>/src/agents", which is not a directory, so NO agents
-                                                                                            were found and every /api/agents/* route will 404.
+                                                                                              [loopzero] agentsDir "agents" resolves to "<root>/src/agents", which is not a directory, so NO agents
+                                                                                              were found and every /api/agents/* route will 404.
 
   About routes it does not have, and a directory it never configured. Two defects in one line.
 

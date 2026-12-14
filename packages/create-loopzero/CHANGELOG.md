@@ -1,5 +1,15 @@
 # create-loopzero
 
+## 0.3.5
+
+### Patch Changes
+
+- The scaffold's pins now match what this release publishes, so a project created from it
+  installs the version just cut rather than the previous one:
+
+  - loopzero-agents: ^0.6.0 -> ^0.7.0
+  - loopzero: ^0.7.5 -> ^0.7.6
+
 ## 0.3.4
 
 ### Patch Changes
