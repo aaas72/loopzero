@@ -77,8 +77,49 @@ async function preToolCallRefusal(
 
 /** An MCP `CallToolResult` — `content[]` + `isError` (the shape MCP clients expect). */
 interface CallToolResult {
-  content: { type: 'text'; text: string }[]
+  content: McpContentPart[]
   isError?: boolean
+}
+
+/** The MCP content parts this server emits: text, and base64 images from SDK image blocks. */
+type McpContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image'; data: string; mimeType: string }
+
+/** One SDK tool-result block (`loopzero-sdk` `ToolResultContentBlock`), as a handler returns it. */
+type SdkContentBlock =
+  | { type: 'text'; text: string }
+  | { type: 'image'; source: { type: 'base64'; media_type: string; data: string } }
+
+function isSdkContentBlock(value: unknown): value is SdkContentBlock {
+  if (typeof value !== 'object' || value === null) return false
+  const block = value as { type?: unknown; text?: unknown; source?: unknown }
+  if (block.type === 'text') return typeof block.text === 'string'
+  if (block.type !== 'image' || typeof block.source !== 'object' || block.source === null) {
+    return false
+  }
+  const source = block.source as { type?: unknown; media_type?: unknown; data?: unknown }
+  return (
+    source.type === 'base64' &&
+    typeof source.media_type === 'string' &&
+    typeof source.data === 'string'
+  )
+}
+
+/**
+ * Shape a tool handler's result as MCP content. An array of SDK content blocks maps part for part
+ * (an image block becomes an MCP `image` part); a string is one `text` part; anything else is its
+ * JSON as one `text` part.
+ */
+function toMcpContent(result: unknown): McpContentPart[] {
+  if (Array.isArray(result) && result.length > 0 && result.every(isSdkContentBlock)) {
+    return result.map((block) =>
+      block.type === 'text'
+        ? { type: 'text', text: block.text }
+        : { type: 'image', data: block.source.data, mimeType: block.source.media_type },
+    )
+  }
+  return [{ type: 'text', text: typeof result === 'string' ? result : JSON.stringify(result) }]
 }
 
 /** Return the agent name when `urlPath` is the MCP endpoint, else `null`. */
@@ -166,8 +207,7 @@ async function callTool(
   }
   try {
     const result = await tool.handler(args)
-    const text = typeof result === 'string' ? result : JSON.stringify(result)
-    return { content: [{ type: 'text', text }], isError: false }
+    return { content: toMcpContent(result), isError: false }
   } catch (err) {
     return {
       content: [
@@ -237,6 +277,32 @@ function initializeResult(
   }
 }
 
+/** `tools/call`: run the named tool behind the plugins' pre-call guard, if any. */
+async function handleToolsCall(
+  served: McpServed,
+  name: string,
+  id: JsonRpcRequest['id'],
+  params: JsonRpcRequest['params'],
+): Promise<Response> {
+  const p = params as { name?: unknown; arguments?: unknown } | undefined
+  const plugins = served.options?.plugins
+  const agentId = served.options?.hookContext?.agentId ?? name
+  const guard =
+    plugins && plugins.length > 0
+      ? (toolName: string, args: unknown) =>
+          preToolCallRefusal(plugins, {
+            name: toolName,
+            args: (args && typeof args === 'object' ? args : {}) as Record<string, unknown>,
+            agentId,
+            runId: globalThis.crypto.randomUUID(),
+          })
+      : undefined
+  return rpcResult(
+    id,
+    await callTool(served.tools, p?.name, p?.arguments ?? {}, served.hitl, guard),
+  )
+}
+
 /** Dispatch one validated request over the served tools. Shared by the agent and tool-list entry points. */
 async function dispatchMcp(
   served: McpServed,
@@ -257,25 +323,8 @@ async function dispatchMcp(
       return rpcResult(id, {})
     case 'tools/list':
       return rpcResult(id, { tools: toolDescriptors(served.tools) })
-    case 'tools/call': {
-      const p = params as { name?: unknown; arguments?: unknown } | undefined
-      const plugins = served.options?.plugins
-      const agentId = served.options?.hookContext?.agentId ?? name
-      const guard =
-        plugins && plugins.length > 0
-          ? (toolName: string, args: unknown) =>
-              preToolCallRefusal(plugins, {
-                name: toolName,
-                args: (args && typeof args === 'object' ? args : {}) as Record<string, unknown>,
-                agentId,
-                runId: globalThis.crypto.randomUUID(),
-              })
-          : undefined
-      return rpcResult(
-        id,
-        await callTool(served.tools, p?.name, p?.arguments ?? {}, served.hitl, guard),
-      )
-    }
+    case 'tools/call':
+      return handleToolsCall(served, name, id, params)
     case 'resources/list':
       return rpcResult(id, { resources: buildResourceDescriptors(served.appResources) })
     case 'resources/read':
