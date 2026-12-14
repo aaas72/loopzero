@@ -85,6 +85,11 @@ interface AuxRouteDeps {
    */
   csrfMode?: CsrfMode
   /**
+   * The app's version (its `package.json`), which the MCP route's `initialize` names the server
+   * with. Unset, the server names the loopzero version.
+   */
+  appVersion?: string
+  /**
    * M39 — lazily resolve the provider apiKey. Required only for the thread
    * follow-up route (which drives the agent); resolved on demand so non-agent
    * aux routes (card, approvals, stream) never need a provider key.
@@ -451,7 +456,13 @@ async function serveMcpRoute(
   const body = parsed.body
   // M30 — pass the agent's declared `ui://` App resources (named `appResources` export) so the MCP
   // server advertises + serves them via resources/list + resources/read.
-  return handleMcpJsonRpc(mod, agent.name, body, extractAppResources(mod))
+  return handleMcpJsonRpc(
+    mod,
+    agent.name,
+    body,
+    extractAppResources(mod),
+    deps.appVersion === undefined ? undefined : { serverInfo: { version: deps.appVersion } },
+  )
 }
 
 /**

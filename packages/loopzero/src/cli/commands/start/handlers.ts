@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { appVersionOf } from '../../../config/app-version.js'
 import type { RouteSubject } from '../../../core/contracts/route-policy.js'
 import { readAgentPolicy } from '../../../server/agent/agent-access.js'
 import { getApprovalRegistry } from '../../../server/agent/approval-registry.js'
@@ -229,6 +230,7 @@ export async function tryServeAgentAux(c: RequestHandlerCtx): Promise<boolean> {
     agents: c.cachedAgents,
     loadModule: c.loadModule,
     baseUrl: `http://${c.req.headers.host ?? 'localhost'}`,
+    appVersion: appVersionOf(c.projectRoot),
     // M34 (#97) — the MCP aux route drives the agent (spends tokens); enforce CSRF like the run route.
     csrfMode: c.csrfMode,
     // M39 — the thread follow-up route drives the agent; resolve the key on demand.

@@ -69,9 +69,10 @@ export async function serveMcpStdio(
   name: string,
   appResources: readonly AppResource[],
   streams: StdioStreams,
+  options?: McpToolsOptions,
 ): Promise<void> {
   for await (const line of streams.lines) {
-    const out = await handleMcpStdioLine(line, mod, name, appResources)
+    const out = await handleMcpStdioLine(line, mod, name, appResources, options)
     if (out !== null) streams.write(`${out}\n`)
   }
 }

@@ -11,6 +11,8 @@ import { type CompiledTool, compileLoadedAgentModule } from 'loopzero-agents'
 import { runPreToolCall } from 'loopzero-sdk'
 import type { CustomTool, Plugin, PreToolCallContext } from 'loopzero-sdk'
 
+import { version as LOOPZERO_VERSION } from '../../../package.json'
+
 import { type AppResource, buildResourceDescriptors, readAppResource } from './mcp-app-resources.js'
 
 const MCP_PATH = /^\/api\/agents\/([^/]+)\/mcp$/
@@ -59,6 +61,11 @@ export interface McpToolsOptions {
   plugins?: readonly Plugin[]
   /** The agent id handed to the hooks; `runId` is generated per call. Defaults to the server name. */
   hookContext?: { agentId: string }
+  /**
+   * How `initialize` describes this server besides its name: `version` defaults to the loopzero
+   * version, and `title` (a display name) is sent only when given.
+   */
+  serverInfo?: { version?: string; title?: string }
 }
 
 /** Run the plugins' `pre_tool_call` hooks; the refusal text, or `undefined` to allow. A throwing hook refuses (fail closed). */
@@ -267,13 +274,18 @@ function initializeResult(
   name: string,
   appResources: readonly AppResource[],
   protocolVersion: string,
+  serverInfo: McpToolsOptions['serverInfo'],
 ): unknown {
   const capabilities: Record<string, unknown> = { tools: {} }
   if (appResources.length > 0) capabilities.resources = {}
   return {
     protocolVersion,
     capabilities,
-    serverInfo: { name, version: '1.0' },
+    serverInfo: {
+      name,
+      version: serverInfo?.version ?? LOOPZERO_VERSION,
+      ...(serverInfo?.title === undefined ? {} : { title: serverInfo.title }),
+    },
   }
 }
 
@@ -317,6 +329,7 @@ async function dispatchMcp(
           name,
           served.appResources,
           negotiateVersion(params, served.protocolVersions ?? [MCP_PROTOCOL_VERSION]),
+          served.options?.serverInfo,
         ),
       )
     case 'ping':

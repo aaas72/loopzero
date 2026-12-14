@@ -352,7 +352,7 @@
             "dist/adapters/agent-mount.d.ts#AgentAuxRoute": "type AgentAuxRoute = {\n    readonly kind: 'card';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'approvals';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'run-stream';\n    readonly agent: AgentNode;\n    readonly runId: string;\n} | {\n    readonly kind: 'thread-stream';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'thread-message';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'mcp';\n    readonly agent: AgentNode;\n    readonly mod: unknown;\n};",
             "dist/adapters/agent-mount.d.ts#AgentSubjectResolver": "type AgentSubjectResolver = () => RouteSubject | null | Promise<RouteSubject | null>;",
             "dist/adapters/agent-mount.d.ts#ApiKeyResolver": "type ApiKeyResolver = (modelId: string | undefined, plugins?: readonly unknown[]) => string;",
-            "dist/adapters/agent-mount.d.ts#AuxRouteDeps": "interface AuxRouteDeps {\n    agents: readonly AgentNode[];\n    loadModule: (filePath: string) => Promise<unknown>;\n    baseUrl: string;\n    csrfMode?: CsrfMode;\n    resolveApiKey?: ApiKeyResolver;\n    resolveSubject?: AgentSubjectResolver;\n}",
+            "dist/adapters/agent-mount.d.ts#AuxRouteDeps": "interface AuxRouteDeps {\n    agents: readonly AgentNode[];\n    loadModule: (filePath: string) => Promise<unknown>;\n    baseUrl: string;\n    csrfMode?: CsrfMode;\n    appVersion?: string;\n    resolveApiKey?: ApiKeyResolver;\n    resolveSubject?: AgentSubjectResolver;\n}",
             "dist/agent-scan-<hash>.d.ts#AgentNode": "interface AgentNode {\n    filePath: string;\n    agentPath: string;\n    name: string;\n}",
             "dist/csrf-<hash>.d.ts#CsrfMode": "type CsrfMode = 'off' | 'warn' | 'strict';",
             "dist/route-policy-<hash>.d.ts#RouteSubject": "interface RouteSubject {\n    id: string;\n    [claim: string]: unknown;\n}"
@@ -426,7 +426,7 @@
             "dist/adapters/agent-mount.d.ts#AgentAuxRoute": "type AgentAuxRoute = {\n    readonly kind: 'card';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'approvals';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'run-stream';\n    readonly agent: AgentNode;\n    readonly runId: string;\n} | {\n    readonly kind: 'thread-stream';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'thread-message';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'mcp';\n    readonly agent: AgentNode;\n    readonly mod: unknown;\n};",
             "dist/adapters/agent-mount.d.ts#AgentSubjectResolver": "type AgentSubjectResolver = () => RouteSubject | null | Promise<RouteSubject | null>;",
             "dist/adapters/agent-mount.d.ts#ApiKeyResolver": "type ApiKeyResolver = (modelId: string | undefined, plugins?: readonly unknown[]) => string;",
-            "dist/adapters/agent-mount.d.ts#AuxRouteDeps": "interface AuxRouteDeps {\n    agents: readonly AgentNode[];\n    loadModule: (filePath: string) => Promise<unknown>;\n    baseUrl: string;\n    csrfMode?: CsrfMode;\n    resolveApiKey?: ApiKeyResolver;\n    resolveSubject?: AgentSubjectResolver;\n}",
+            "dist/adapters/agent-mount.d.ts#AuxRouteDeps": "interface AuxRouteDeps {\n    agents: readonly AgentNode[];\n    loadModule: (filePath: string) => Promise<unknown>;\n    baseUrl: string;\n    csrfMode?: CsrfMode;\n    appVersion?: string;\n    resolveApiKey?: ApiKeyResolver;\n    resolveSubject?: AgentSubjectResolver;\n}",
             "dist/agent-scan-<hash>.d.ts#AgentNode": "interface AgentNode {\n    filePath: string;\n    agentPath: string;\n    name: string;\n}",
             "dist/csrf-<hash>.d.ts#CsrfMode": "type CsrfMode = 'off' | 'warn' | 'strict';",
             "dist/route-policy-<hash>.d.ts#RouteSubject": "interface RouteSubject {\n    id: string;\n    [claim: string]: unknown;\n}"
@@ -4689,7 +4689,7 @@
           "deprecatedSince": null,
           "references": ["dist/server/agent/index.d.ts#McpToolsOptions"],
           "internals": {
-            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n}"
+            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}"
           }
         },
         "McpResourceContents": {
@@ -4710,7 +4710,7 @@
         },
         "McpToolsOptions": {
           "tier": "stable",
-          "declaration": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n}",
+          "declaration": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}",
           "runtime": false,
           "deprecatedSince": null,
           "references": [],
@@ -8757,7 +8757,7 @@
           ],
           "internals": {
             "dist/server/agent/index.d.ts#AppResource": "interface AppResource {\n    uri: string;\n    name: string;\n    mimeType: 'text/html';\n    html: string;\n    description?: string;\n}",
-            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n}"
+            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}"
           }
         },
         "handleMcpToolsHttp": {
@@ -8771,7 +8771,7 @@
           ],
           "internals": {
             "dist/server/agent/index.d.ts#McpHttpOptions": "interface McpHttpOptions extends McpToolsOptions {\n    readonly protocolVersions?: readonly string[];\n}",
-            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n}"
+            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}"
           }
         },
         "handleMcpToolsJsonRpc": {
@@ -8781,7 +8781,7 @@
           "deprecatedSince": null,
           "references": ["dist/server/agent/index.d.ts#McpToolsOptions"],
           "internals": {
-            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n}"
+            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}"
           }
         },
         "handleRequestError": {
@@ -9682,15 +9682,17 @@
         },
         "serveMcpStdio": {
           "tier": "stable",
-          "declaration": "declare function serveMcpStdio(mod: unknown, name: string, appResources: readonly AppResource[], streams: StdioStreams): Promise<void>;",
+          "declaration": "declare function serveMcpStdio(mod: unknown, name: string, appResources: readonly AppResource[], streams: StdioStreams, options?: McpToolsOptions): Promise<void>;",
           "runtime": true,
           "deprecatedSince": null,
           "references": [
             "dist/server/agent/index.d.ts#AppResource",
+            "dist/server/agent/index.d.ts#McpToolsOptions",
             "dist/server/agent/index.d.ts#StdioStreams"
           ],
           "internals": {
             "dist/server/agent/index.d.ts#AppResource": "interface AppResource {\n    uri: string;\n    name: string;\n    mimeType: 'text/html';\n    html: string;\n    description?: string;\n}",
+            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}",
             "dist/server/agent/index.d.ts#StdioStreams": "interface StdioStreams {\n    lines: AsyncIterable<string>;\n    write: (line: string) => void;\n}"
           }
         },
@@ -9704,7 +9706,7 @@
             "dist/server/agent/index.d.ts#StdioStreams"
           ],
           "internals": {
-            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n}",
+            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}",
             "dist/server/agent/index.d.ts#StdioStreams": "interface StdioStreams {\n    lines: AsyncIterable<string>;\n    write: (line: string) => void;\n}"
           }
         },
@@ -10565,7 +10567,7 @@
           "deprecatedSince": null,
           "references": ["dist/server/agent/index.d.ts#McpToolsOptions"],
           "internals": {
-            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n}"
+            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}"
           }
         },
         "McpResourceContents": {
@@ -10586,7 +10588,7 @@
         },
         "McpToolsOptions": {
           "tier": "stable",
-          "declaration": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n}",
+          "declaration": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}",
           "runtime": false,
           "deprecatedSince": null,
           "references": [],
@@ -11023,7 +11025,7 @@
           ],
           "internals": {
             "dist/server/agent/index.d.ts#AppResource": "interface AppResource {\n    uri: string;\n    name: string;\n    mimeType: 'text/html';\n    html: string;\n    description?: string;\n}",
-            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n}"
+            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}"
           }
         },
         "handleMcpToolsHttp": {
@@ -11037,7 +11039,7 @@
           ],
           "internals": {
             "dist/server/agent/index.d.ts#McpHttpOptions": "interface McpHttpOptions extends McpToolsOptions {\n    readonly protocolVersions?: readonly string[];\n}",
-            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n}"
+            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}"
           }
         },
         "handleMcpToolsJsonRpc": {
@@ -11047,7 +11049,7 @@
           "deprecatedSince": null,
           "references": ["dist/server/agent/index.d.ts#McpToolsOptions"],
           "internals": {
-            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n}"
+            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}"
           }
         },
         "isChannelPath": {
@@ -11132,15 +11134,17 @@
         },
         "serveMcpStdio": {
           "tier": "stable",
-          "declaration": "declare function serveMcpStdio(mod: unknown, name: string, appResources: readonly AppResource[], streams: StdioStreams): Promise<void>;",
+          "declaration": "declare function serveMcpStdio(mod: unknown, name: string, appResources: readonly AppResource[], streams: StdioStreams, options?: McpToolsOptions): Promise<void>;",
           "runtime": true,
           "deprecatedSince": null,
           "references": [
             "dist/server/agent/index.d.ts#AppResource",
+            "dist/server/agent/index.d.ts#McpToolsOptions",
             "dist/server/agent/index.d.ts#StdioStreams"
           ],
           "internals": {
             "dist/server/agent/index.d.ts#AppResource": "interface AppResource {\n    uri: string;\n    name: string;\n    mimeType: 'text/html';\n    html: string;\n    description?: string;\n}",
+            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}",
             "dist/server/agent/index.d.ts#StdioStreams": "interface StdioStreams {\n    lines: AsyncIterable<string>;\n    write: (line: string) => void;\n}"
           }
         },
@@ -11154,7 +11158,7 @@
             "dist/server/agent/index.d.ts#StdioStreams"
           ],
           "internals": {
-            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n}",
+            "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}",
             "dist/server/agent/index.d.ts#StdioStreams": "interface StdioStreams {\n    lines: AsyncIterable<string>;\n    write: (line: string) => void;\n}"
           }
         },

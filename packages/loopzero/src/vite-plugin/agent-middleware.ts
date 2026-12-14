@@ -15,6 +15,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 
 import type { ViteDevServer, Connect } from 'vite'
 
+import { appVersionOf } from '../config/app-version.js'
 import { readAgentPolicy } from '../server/agent/agent-access.js'
 import { isAgentCardPath } from '../server/agent/agent-card-handler.js'
 import { getApprovalRegistry } from '../server/agent/approval-registry.js'
@@ -174,6 +175,7 @@ async function serveAux(
     loadModule: deps.loadModule,
     baseUrl: `http://${req.headers.host ?? 'localhost'}`,
     csrfMode: deps.csrfMode,
+    appVersion: appVersionOf(deps.projectRoot),
     // M39 — the thread follow-up route drives the agent; resolve the key on demand.
     // loopzero#328 — the thread route drives an agent, so its key follows the model too.
     resolveApiKey: (model: string | undefined, plugins?: readonly unknown[]) =>
