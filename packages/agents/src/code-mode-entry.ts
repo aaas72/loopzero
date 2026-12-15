@@ -12,4 +12,6 @@ export {
   type CodeModePermission,
   type CodeModeTool,
   type Sandbox,
+  type SandboxRunResult,
+  type SandboxRunWithLogs,
 } from './code-mode/code-mode.js'

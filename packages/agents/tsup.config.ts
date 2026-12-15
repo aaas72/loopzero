@@ -45,6 +45,8 @@ export default defineConfig({
     'code-mode': 'src/code-mode-entry.ts',
     // B-386 — the QuickJS-WASM sandbox. The only entry that imports the VM, an optional peer.
     'code-mode-quickjs': 'src/code-mode-quickjs-entry.ts',
+    // The worker `isolation: 'worker'` starts; not a public subpath, loaded by file path.
+    'code-mode-quickjs-worker': 'src/code-mode/quickjs-worker.ts',
     // M84 — the client chain came from the CLI; its own subpath because `use-agent` imports React.
     client: 'src/client-entry.ts',
     'client-react': 'src/client-react-entry.ts',

@@ -47,6 +47,28 @@ export interface Sandbox {
    * to each `api` call; one that ignores it runs to its own bound.
    */
   run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>
+  /**
+   * Like `run`, and also resolves what the script wrote with `console.*`. OPTIONAL: when a sandbox
+   * has it, the code-mode tool returns the script's log after its result, so the model sees it.
+   */
+  runWithLogs?: SandboxRunWithLogs['runWithLogs']
+}
+
+/** What a script produced: its value, and what it logged, cut at the sandbox's log budget. */
+export interface SandboxRunResult {
+  readonly value: unknown
+  readonly logs: string
+  /** True when the script logged more than the budget kept. */
+  readonly logsTruncated: boolean
+}
+
+/** A sandbox that reports the script's log beside its value. */
+export interface SandboxRunWithLogs {
+  runWithLogs(
+    code: string,
+    api: CodeModeApi,
+    options?: CodeModeCallOptions,
+  ): Promise<SandboxRunResult>
 }
 
 /** A permission decision for one tool call from sandboxed code. */
@@ -208,6 +230,29 @@ function primitiveCheckFor(type: string | undefined): ((value: unknown) => boole
  * A result as the JSON text the tool answers. `JSON.stringify` has no text for `undefined`, a
  * function, a symbol or an object whose `toJSON` answers one of those: that result reads `null`.
  */
+/** Run through `runWithLogs` when the sandbox has it, so the script's log reaches the tool result. */
+async function runScript(
+  sandbox: Sandbox,
+  code: string,
+  api: CodeModeApi,
+  signal: AbortSignal | undefined,
+): Promise<{ value: unknown; logs: string }> {
+  const options = signal === undefined ? undefined : { signal }
+  if (sandbox.runWithLogs !== undefined) {
+    const { value, logs, logsTruncated } = await sandbox.runWithLogs(code, api, options)
+    return { value, logs: logsTruncated ? `${logs}\n[console output truncated]` : logs }
+  }
+  return {
+    value: await (options === undefined ? sandbox.run(code, api) : sandbox.run(code, api, options)),
+    logs: '',
+  }
+}
+
+/** The script's result, followed by what it logged when it logged anything. */
+function withLogs(text: string, logs: string): string {
+  return logs === '' ? text : `${text}\n\nconsole output:\n${logs.trimEnd()}`
+}
+
 function jsonTextOf(result: unknown): string {
   const text: unknown = JSON.stringify(result)
   return typeof text === 'string' ? text : 'null'
@@ -329,12 +374,9 @@ export function createCodeMode(config: CodeModeConfig): {
     },
     handler: async (input: Record<string, unknown>, ctx?: CodeModeCallOptions): Promise<string> => {
       const code = typeof input.code === 'string' ? input.code : ''
-      const result =
-        ctx?.signal === undefined
-          ? await config.sandbox.run(code, api)
-          : await config.sandbox.run(code, api, { signal: ctx.signal })
+      const { value: result, logs } = await runScript(config.sandbox, code, api, ctx?.signal)
       // A result JSON has no text for still resolves the string the tool promises (B-697, #84).
-      const text = typeof result === 'string' ? result : jsonTextOf(result)
+      const text = withLogs(typeof result === 'string' ? result : jsonTextOf(result), logs)
       if (maxResultChars !== undefined && text.length > maxResultChars) {
         throw new CodeModeResultTooLongError(maxResultChars, text.length)
       }

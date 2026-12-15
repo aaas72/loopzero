@@ -5,5 +5,6 @@ export {
   CodeModeSandboxError,
   createQuickJsSandbox,
   type CodeModeSandboxErrorCode,
+  type QuickJsSandbox,
   type QuickJsSandboxOptions,
 } from './code-mode/quickjs-sandbox.js'

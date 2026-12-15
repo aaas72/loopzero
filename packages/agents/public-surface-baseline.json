@@ -20918,13 +20918,17 @@
             "dist/code-mode.d.ts#CodeModeApi",
             "dist/code-mode.d.ts#CodeModeCallOptions",
             "dist/code-mode.d.ts#CodeModePermission",
-            "dist/code-mode.d.ts#Sandbox"
+            "dist/code-mode.d.ts#Sandbox",
+            "dist/code-mode.d.ts#SandboxRunResult",
+            "dist/code-mode.d.ts#SandboxRunWithLogs"
           ],
           "internals": {
             "dist/code-mode.d.ts#CodeModeApi": "type CodeModeApi = Record<string, (args: unknown, options?: CodeModeCallOptions) => Promise<unknown>>;",
             "dist/code-mode.d.ts#CodeModeCallOptions": "interface CodeModeCallOptions {\n    readonly signal?: AbortSignal;\n}",
             "dist/code-mode.d.ts#CodeModePermission": "interface CodeModePermission {\n    granted: boolean;\n    reason?: string;\n}",
-            "dist/code-mode.d.ts#Sandbox": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n}"
+            "dist/code-mode.d.ts#Sandbox": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n    runWithLogs?: SandboxRunWithLogs['runWithLogs'];\n}",
+            "dist/code-mode.d.ts#SandboxRunResult": "interface SandboxRunResult {\n    readonly value: unknown;\n    readonly logs: string;\n    readonly logsTruncated: boolean;\n}",
+            "dist/code-mode.d.ts#SandboxRunWithLogs": "interface SandboxRunWithLogs {\n    runWithLogs(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<SandboxRunResult>;\n}"
           }
         },
         "CodeModeInvalidArgumentsError": {
@@ -20971,16 +20975,44 @@
         },
         "Sandbox": {
           "tier": "stable",
-          "declaration": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n}",
+          "declaration": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n    runWithLogs?: SandboxRunWithLogs['runWithLogs'];\n}",
           "runtime": false,
           "deprecatedSince": null,
           "references": [
             "dist/code-mode.d.ts#CodeModeApi",
-            "dist/code-mode.d.ts#CodeModeCallOptions"
+            "dist/code-mode.d.ts#CodeModeCallOptions",
+            "dist/code-mode.d.ts#SandboxRunResult",
+            "dist/code-mode.d.ts#SandboxRunWithLogs"
           ],
           "internals": {
             "dist/code-mode.d.ts#CodeModeApi": "type CodeModeApi = Record<string, (args: unknown, options?: CodeModeCallOptions) => Promise<unknown>>;",
-            "dist/code-mode.d.ts#CodeModeCallOptions": "interface CodeModeCallOptions {\n    readonly signal?: AbortSignal;\n}"
+            "dist/code-mode.d.ts#CodeModeCallOptions": "interface CodeModeCallOptions {\n    readonly signal?: AbortSignal;\n}",
+            "dist/code-mode.d.ts#SandboxRunResult": "interface SandboxRunResult {\n    readonly value: unknown;\n    readonly logs: string;\n    readonly logsTruncated: boolean;\n}",
+            "dist/code-mode.d.ts#SandboxRunWithLogs": "interface SandboxRunWithLogs {\n    runWithLogs(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<SandboxRunResult>;\n}"
+          }
+        },
+        "SandboxRunResult": {
+          "tier": "stable",
+          "declaration": "interface SandboxRunResult {\n    readonly value: unknown;\n    readonly logs: string;\n    readonly logsTruncated: boolean;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [],
+          "internals": {}
+        },
+        "SandboxRunWithLogs": {
+          "tier": "stable",
+          "declaration": "interface SandboxRunWithLogs {\n    runWithLogs(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<SandboxRunResult>;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [
+            "dist/code-mode.d.ts#CodeModeApi",
+            "dist/code-mode.d.ts#CodeModeCallOptions",
+            "dist/code-mode.d.ts#SandboxRunResult"
+          ],
+          "internals": {
+            "dist/code-mode.d.ts#CodeModeApi": "type CodeModeApi = Record<string, (args: unknown, options?: CodeModeCallOptions) => Promise<unknown>>;",
+            "dist/code-mode.d.ts#CodeModeCallOptions": "interface CodeModeCallOptions {\n    readonly signal?: AbortSignal;\n}",
+            "dist/code-mode.d.ts#SandboxRunResult": "interface SandboxRunResult {\n    readonly value: unknown;\n    readonly logs: string;\n    readonly logsTruncated: boolean;\n}"
           }
         },
         "createCodeMode": {
@@ -20994,7 +21026,9 @@
             "dist/code-mode.d.ts#CodeModeConfig",
             "dist/code-mode.d.ts#CodeModePermission",
             "dist/code-mode.d.ts#CodeModeTool",
-            "dist/code-mode.d.ts#Sandbox"
+            "dist/code-mode.d.ts#Sandbox",
+            "dist/code-mode.d.ts#SandboxRunResult",
+            "dist/code-mode.d.ts#SandboxRunWithLogs"
           ],
           "internals": {
             "dist/code-mode.d.ts#CodeModeApi": "type CodeModeApi = Record<string, (args: unknown, options?: CodeModeCallOptions) => Promise<unknown>>;",
@@ -21002,7 +21036,9 @@
             "dist/code-mode.d.ts#CodeModeConfig": "interface CodeModeConfig {\n    tools: CustomTool[];\n    sandbox: Sandbox;\n    onPermissionRequest: (req: {\n        tool: string;\n        args: unknown;\n    }) => CodeModePermission | Promise<CodeModePermission>;\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n        runId?: string;\n    };\n    name?: string;\n    description?: string;\n    allowedTools?: readonly string[];\n    maxResultChars?: number;\n}",
             "dist/code-mode.d.ts#CodeModePermission": "interface CodeModePermission {\n    granted: boolean;\n    reason?: string;\n}",
             "dist/code-mode.d.ts#CodeModeTool": "type CodeModeTool = Omit<CustomTool, 'handler'> & {\n    handler: (input: Record<string, unknown>, ctx?: CodeModeCallOptions) => Promise<string>;\n};",
-            "dist/code-mode.d.ts#Sandbox": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n}"
+            "dist/code-mode.d.ts#Sandbox": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n    runWithLogs?: SandboxRunWithLogs['runWithLogs'];\n}",
+            "dist/code-mode.d.ts#SandboxRunResult": "interface SandboxRunResult {\n    readonly value: unknown;\n    readonly logs: string;\n    readonly logsTruncated: boolean;\n}",
+            "dist/code-mode.d.ts#SandboxRunWithLogs": "interface SandboxRunWithLogs {\n    runWithLogs(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<SandboxRunResult>;\n}"
           }
         }
       }
@@ -21016,30 +21052,50 @@
           "deprecatedSince": null,
           "references": ["dist/code-mode-quickjs.d.ts#QuickJsSandboxOptions"],
           "internals": {
-            "dist/code-mode-quickjs.d.ts#QuickJsSandboxOptions": "interface QuickJsSandboxOptions {\n    readonly timeoutMs?: number;\n    readonly memoryLimitBytes?: number;\n    readonly maxCalls?: number;\n}"
+            "dist/code-mode-quickjs.d.ts#QuickJsSandboxOptions": "interface QuickJsSandboxOptions {\n    readonly timeoutMs?: number;\n    readonly memoryLimitBytes?: number;\n    readonly maxCalls?: number;\n    readonly maxStackSizeBytes?: number;\n    readonly maxLogBytes?: number;\n    readonly isolation?: 'in-process' | 'worker';\n}"
           }
         },
         "CodeModeSandboxError": {
           "tier": "stable",
-          "declaration": "declare class CodeModeSandboxError extends LoopZeroAgentError {\n    readonly code: CodeModeSandboxErrorCode;\n    readonly name = \"CodeModeSandboxError\";\n    constructor(code: CodeModeSandboxErrorCode, message: string);\n}",
+          "declaration": "declare class CodeModeSandboxError extends LoopZeroAgentError {\n    readonly code: CodeModeSandboxErrorCode;\n    readonly reason: string;\n    readonly name = \"CodeModeSandboxError\";\n    constructor(code: CodeModeSandboxErrorCode, reason: string);\n}",
           "runtime": true,
           "deprecatedSince": null,
           "references": ["dist/code-mode-quickjs.d.ts#CodeModeSandboxErrorCode"],
           "internals": {
-            "dist/code-mode-quickjs.d.ts#CodeModeSandboxErrorCode": "type CodeModeSandboxErrorCode = 'script_error' | 'timeout' | 'memory_limit' | 'call_limit' | 'unserialisable_result' | 'cancelled' | 'host_call_unsettled';"
+            "dist/code-mode-quickjs.d.ts#CodeModeSandboxErrorCode": "type CodeModeSandboxErrorCode = 'script_error' | 'timeout' | 'memory_limit' | 'stack_limit' | 'call_limit' | 'unserialisable_result' | 'cancelled' | 'host_call_unsettled' | 'worker_failed';"
           }
         },
         "CodeModeSandboxErrorCode": {
           "tier": "stable",
-          "declaration": "type CodeModeSandboxErrorCode = 'script_error' | 'timeout' | 'memory_limit' | 'call_limit' | 'unserialisable_result' | 'cancelled' | 'host_call_unsettled';",
+          "declaration": "type CodeModeSandboxErrorCode = 'script_error' | 'timeout' | 'memory_limit' | 'stack_limit' | 'call_limit' | 'unserialisable_result' | 'cancelled' | 'host_call_unsettled' | 'worker_failed';",
           "runtime": false,
           "deprecatedSince": null,
           "references": [],
           "internals": {}
         },
+        "QuickJsSandbox": {
+          "tier": "stable",
+          "declaration": "type QuickJsSandbox = Sandbox & SandboxRunWithLogs;",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [
+            "dist/code-mode.d.ts#CodeModeApi",
+            "dist/code-mode.d.ts#CodeModeCallOptions",
+            "dist/code-mode.d.ts#Sandbox",
+            "dist/code-mode.d.ts#SandboxRunResult",
+            "dist/code-mode.d.ts#SandboxRunWithLogs"
+          ],
+          "internals": {
+            "dist/code-mode.d.ts#CodeModeApi": "type CodeModeApi = Record<string, (args: unknown, options?: CodeModeCallOptions) => Promise<unknown>>;",
+            "dist/code-mode.d.ts#CodeModeCallOptions": "interface CodeModeCallOptions {\n    readonly signal?: AbortSignal;\n}",
+            "dist/code-mode.d.ts#Sandbox": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n    runWithLogs?: SandboxRunWithLogs['runWithLogs'];\n}",
+            "dist/code-mode.d.ts#SandboxRunResult": "interface SandboxRunResult {\n    readonly value: unknown;\n    readonly logs: string;\n    readonly logsTruncated: boolean;\n}",
+            "dist/code-mode.d.ts#SandboxRunWithLogs": "interface SandboxRunWithLogs {\n    runWithLogs(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<SandboxRunResult>;\n}"
+          }
+        },
         "QuickJsSandboxOptions": {
           "tier": "stable",
-          "declaration": "interface QuickJsSandboxOptions {\n    readonly timeoutMs?: number;\n    readonly memoryLimitBytes?: number;\n    readonly maxCalls?: number;\n}",
+          "declaration": "interface QuickJsSandboxOptions {\n    readonly timeoutMs?: number;\n    readonly memoryLimitBytes?: number;\n    readonly maxCalls?: number;\n    readonly maxStackSizeBytes?: number;\n    readonly maxLogBytes?: number;\n    readonly isolation?: 'in-process' | 'worker';\n}",
           "runtime": false,
           "deprecatedSince": null,
           "references": [],
@@ -21047,20 +21103,26 @@
         },
         "createQuickJsSandbox": {
           "tier": "stable",
-          "declaration": "declare function createQuickJsSandbox(options?: QuickJsSandboxOptions): Sandbox;",
+          "declaration": "declare function createQuickJsSandbox(options?: QuickJsSandboxOptions): QuickJsSandbox;",
           "runtime": true,
           "deprecatedSince": null,
           "references": [
+            "dist/code-mode-quickjs.d.ts#QuickJsSandbox",
             "dist/code-mode-quickjs.d.ts#QuickJsSandboxOptions",
             "dist/code-mode.d.ts#CodeModeApi",
             "dist/code-mode.d.ts#CodeModeCallOptions",
-            "dist/code-mode.d.ts#Sandbox"
+            "dist/code-mode.d.ts#Sandbox",
+            "dist/code-mode.d.ts#SandboxRunResult",
+            "dist/code-mode.d.ts#SandboxRunWithLogs"
           ],
           "internals": {
-            "dist/code-mode-quickjs.d.ts#QuickJsSandboxOptions": "interface QuickJsSandboxOptions {\n    readonly timeoutMs?: number;\n    readonly memoryLimitBytes?: number;\n    readonly maxCalls?: number;\n}",
+            "dist/code-mode-quickjs.d.ts#QuickJsSandbox": "type QuickJsSandbox = Sandbox & SandboxRunWithLogs;",
+            "dist/code-mode-quickjs.d.ts#QuickJsSandboxOptions": "interface QuickJsSandboxOptions {\n    readonly timeoutMs?: number;\n    readonly memoryLimitBytes?: number;\n    readonly maxCalls?: number;\n    readonly maxStackSizeBytes?: number;\n    readonly maxLogBytes?: number;\n    readonly isolation?: 'in-process' | 'worker';\n}",
             "dist/code-mode.d.ts#CodeModeApi": "type CodeModeApi = Record<string, (args: unknown, options?: CodeModeCallOptions) => Promise<unknown>>;",
             "dist/code-mode.d.ts#CodeModeCallOptions": "interface CodeModeCallOptions {\n    readonly signal?: AbortSignal;\n}",
-            "dist/code-mode.d.ts#Sandbox": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n}"
+            "dist/code-mode.d.ts#Sandbox": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n    runWithLogs?: SandboxRunWithLogs['runWithLogs'];\n}",
+            "dist/code-mode.d.ts#SandboxRunResult": "interface SandboxRunResult {\n    readonly value: unknown;\n    readonly logs: string;\n    readonly logsTruncated: boolean;\n}",
+            "dist/code-mode.d.ts#SandboxRunWithLogs": "interface SandboxRunWithLogs {\n    runWithLogs(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<SandboxRunResult>;\n}"
           }
         }
       }

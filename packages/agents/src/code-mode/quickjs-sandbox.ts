@@ -35,38 +35,26 @@ import {
   type QuickJSWASMModule,
 } from 'quickjs-emscripten-core'
 
-import type { CodeModeApi, CodeModeCallOptions, Sandbox } from './code-mode.js'
+import type { CodeModeApi, CodeModeCallOptions, Sandbox, SandboxRunWithLogs } from './code-mode.js'
+import { installConsole, LogBuffer } from './quickjs-console.js'
+import {
+  CodeModeSandboxError,
+  type QuickJsLimits,
+  type QuickJsRunResult,
+  type QuickJsSandboxOptions,
+} from './quickjs-contract.js'
+import { runInWorker } from './quickjs-worker-client.js'
 
-export interface QuickJsSandboxOptions {
-  /** The whole run's bound, host calls included. Default 10000. */
-  readonly timeoutMs?: number
-  /** The runtime's allocation limit. Default 33554432 (32 MiB). */
-  readonly memoryLimitBytes?: number
-  /** How many `api` calls one run may make. Default 16. */
-  readonly maxCalls?: number
-}
+export {
+  CodeModeSandboxError,
+  type CodeModeSandboxErrorCode,
+  type QuickJsLimits,
+  type QuickJsRunResult,
+  type QuickJsSandboxOptions,
+} from './quickjs-contract.js'
 
-export type CodeModeSandboxErrorCode =
-  | 'script_error'
-  | 'timeout'
-  | 'memory_limit'
-  | 'call_limit'
-  | 'unserialisable_result'
-  | 'cancelled'
-  | 'host_call_unsettled'
-
-/** A script run that did not produce a JSON value, with the reason as a stable code. */
-export class CodeModeSandboxError extends LoopZeroAgentError {
-  override readonly name = 'CodeModeSandboxError'
-
-  constructor(
-    readonly code: CodeModeSandboxErrorCode,
-    message: string,
-  ) {
-    // A script that failed fails the same way when it is run again unchanged.
-    super(`code-mode sandbox: ${code}: ${message}`, { code, isRetryable: false })
-  }
-}
+/** The sandbox `createQuickJsSandbox` returns: a `Sandbox` that can also report what the script logged. */
+export type QuickJsSandbox = Sandbox & SandboxRunWithLogs
 
 /** A sandbox option that is not a usable limit, refused when the sandbox is built (B-697). */
 export class CodeModeSandboxConfigError extends LoopZeroAgentError {
@@ -84,7 +72,13 @@ export class CodeModeSandboxConfigError extends LoopZeroAgentError {
   }
 }
 
-const DEFAULTS = { timeoutMs: 10_000, memoryLimitBytes: 33_554_432, maxCalls: 16 } as const
+const DEFAULTS: QuickJsLimits = {
+  timeoutMs: 10_000,
+  memoryLimitBytes: 33_554_432,
+  maxCalls: 16,
+  maxStackSizeBytes: 262_144,
+  maxLogBytes: 16_384,
+}
 
 /** How long a run waits, after aborting them, for the host calls it started to settle (B-697 D2). */
 const HOST_CALL_GRACE_MS = 250
@@ -93,19 +87,28 @@ const HOST_CALL_GRACE_MS = 250
  * The run's limits: an option given as `undefined` keeps its default, and a value that cannot bound
  * a run (NaN, infinite, negative, a fractional call count) is refused rather than silently used.
  */
-function checkedLimits(options: QuickJsSandboxOptions): Required<QuickJsSandboxOptions> {
+const ISOLATIONS: ReadonlySet<unknown> = new Set(['in-process', 'worker'])
+
+function checkedLimits(options: QuickJsSandboxOptions): QuickJsLimits {
+  const { isolation, ...rest } = options
+  // Read as `unknown`: a JavaScript caller can pass any string the type would refuse.
+  if (isolation !== undefined && !ISOLATIONS.has(isolation)) {
+    throw new CodeModeSandboxConfigError('isolation', isolation, "'in-process' or 'worker'")
+  }
   const given = Object.fromEntries(
-    Object.entries(options).filter(([, value]) => value !== undefined),
-  ) as QuickJsSandboxOptions
-  const limits: Required<QuickJsSandboxOptions> = { ...DEFAULTS, ...given }
-  for (const option of ['timeoutMs', 'memoryLimitBytes'] as const) {
+    Object.entries(rest as Record<string, unknown>).filter(([, value]) => value !== undefined),
+  ) as Partial<QuickJsLimits>
+  const limits: QuickJsLimits = { ...DEFAULTS, ...given }
+  for (const option of ['timeoutMs', 'memoryLimitBytes', 'maxStackSizeBytes'] as const) {
     const value = limits[option]
     if (!Number.isFinite(value) || value <= 0) {
       throw new CodeModeSandboxConfigError(option, value, 'a finite number greater than 0')
     }
   }
-  if (!Number.isInteger(limits.maxCalls) || limits.maxCalls < 0) {
-    throw new CodeModeSandboxConfigError('maxCalls', limits.maxCalls, 'an integer of at least 0')
+  for (const option of ['maxCalls', 'maxLogBytes'] as const) {
+    if (!Number.isInteger(limits[option]) || limits[option] < 0) {
+      throw new CodeModeSandboxConfigError(option, limits[option], 'an integer of at least 0')
+    }
   }
   return limits
 }
@@ -150,6 +153,9 @@ function classify(thrown: unknown, state: RunState): CodeModeSandboxError {
   if (/out of memory/i.test(message)) {
     return new CodeModeSandboxError('memory_limit', 'the script allocated past its memory limit')
   }
+  if (/stack overflow/i.test(message)) {
+    return new CodeModeSandboxError('stack_limit', 'the script recursed past its stack limit')
+  }
   if (thrown instanceof CodeModeSandboxError) return thrown
   return new CodeModeSandboxError('script_error', message)
 }
@@ -175,12 +181,13 @@ class QuickJsRun {
   private readonly jsonParse: QuickJSHandle
   private readonly jsonStringify: QuickJSHandle
   private timer: ReturnType<typeof setTimeout> | undefined
+  private readonly logBuffer: LogBuffer
   /** Set when disposal itself failed: the WASM module may have aborted, and must not be reused. */
   moduleBroken = false
 
   constructor(
     module: QuickJSWASMModule,
-    private readonly limits: Required<QuickJsSandboxOptions>,
+    private readonly limits: QuickJsLimits,
     private readonly deadline: number,
     private readonly signal: AbortSignal | undefined,
   ) {
@@ -189,6 +196,7 @@ class QuickJsRun {
     else signal?.addEventListener('abort', this.onAbort, { once: true })
     this.runtime = module.newRuntime()
     this.runtime.setMemoryLimit(limits.memoryLimitBytes)
+    this.runtime.setMaxStackSize(limits.maxStackSizeBytes)
     this.runtime.setInterruptHandler(() => {
       if (Date.now() <= this.deadline) return false
       this.state.interrupted = true
@@ -198,16 +206,19 @@ class QuickJsRun {
     const json = this.own(this.context.getProp(this.context.global, 'JSON'))
     this.jsonParse = this.own(this.context.getProp(json, 'parse'))
     this.jsonStringify = this.own(this.context.getProp(json, 'stringify'))
+    this.logBuffer = new LogBuffer(limits.maxLogBytes)
   }
 
-  async execute(code: string, api: CodeModeApi): Promise<unknown> {
+  async execute(code: string, api: CodeModeApi): Promise<QuickJsRunResult> {
     let failure: unknown
     try {
       this.installApi(api)
+      installConsole(this.context, this.logBuffer, (handle) => this.own(handle))
       const promise = this.own(
         this.context.unwrapResult(this.context.evalCode(`(async () => {\n${code}\n})()`)),
       )
-      return await this.settle(promise)
+      const value = await this.settle(promise)
+      return { value, logs: this.logBuffer.logs, logsTruncated: this.logBuffer.truncated }
     } catch (error) {
       failure = classify(error, this.state)
       throw failure
@@ -430,24 +441,37 @@ class QuickJsRun {
  * A `Sandbox` that runs each script in a fresh QuickJS-WASM runtime, bounded in time, memory and
  * calls. The WASM module is compiled once per sandbox, on its first run.
  */
-export function createQuickJsSandbox(options: QuickJsSandboxOptions = {}): Sandbox {
+export function createQuickJsSandbox(options: QuickJsSandboxOptions = {}): QuickJsSandbox {
   const limits = checkedLimits(options)
-  let module: Promise<QuickJSWASMModule> | undefined
+  const runWithLogs =
+    options.isolation === 'worker'
+      ? (code: string, api: CodeModeApi, callOptions?: CodeModeCallOptions) =>
+          runInWorker(limits, code, api, callOptions?.signal)
+      : inProcessRunner(limits)
   return {
-    run: async (code, api, options) => {
-      const deadline = Date.now() + limits.timeoutMs
-      if (options?.signal?.aborted === true) {
-        throw new CodeModeSandboxError('cancelled', "the run's signal aborted before it started")
-      }
-      module ??= newQuickJSWASMModuleFromVariant(variant)
-      const run = new QuickJsRun(await module, limits, deadline, options?.signal)
-      try {
-        return await run.execute(code, api)
-      } finally {
-        // A runtime whose disposal failed can abort the whole emscripten module; the next run
-        // compiles a fresh one rather than failing on a module that is gone.
-        if (run.moduleBroken) module = undefined
-      }
-    },
+    run: async (code, api, callOptions) => (await runWithLogs(code, api, callOptions)).value,
+    runWithLogs,
+  }
+}
+
+/** Runs scripts on this thread, compiling the WASM module once and reusing it across runs. */
+export function inProcessRunner(
+  limits: QuickJsLimits,
+): (code: string, api: CodeModeApi, options?: CodeModeCallOptions) => Promise<QuickJsRunResult> {
+  let module: Promise<QuickJSWASMModule> | undefined
+  return async (code, api, options) => {
+    const deadline = Date.now() + limits.timeoutMs
+    if (options?.signal?.aborted === true) {
+      throw new CodeModeSandboxError('cancelled', "the run's signal aborted before it started")
+    }
+    module ??= newQuickJSWASMModuleFromVariant(variant)
+    const run = new QuickJsRun(await module, limits, deadline, options?.signal)
+    try {
+      return await run.execute(code, api)
+    } finally {
+      // A runtime whose disposal failed can abort the whole emscripten module; the next run
+      // compiles a fresh one rather than failing on a module that is gone.
+      if (run.moduleBroken) module = undefined
+    }
   }
 }
