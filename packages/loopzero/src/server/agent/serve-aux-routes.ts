@@ -45,10 +45,13 @@ import {
 import { isAgentCardPath, handleAgentCard } from './agent-card-handler.js'
 import type { ApiKeyResolver } from './api-key-resolver.js'
 import { getApprovalRegistry } from './approval-registry.js'
-import { handleAgentRunReconnect, isAgentRunStreamPath } from './handle-agent-run-reconnect.js'
+import {
+  handleAgentRunReconnectShared,
+  isAgentRunStreamPath,
+} from './handle-agent-run-reconnect.js'
 import {
   handleThreadMessage,
-  handleThreadStream,
+  handleThreadStreamShared,
   isThreadMessagePath,
   isThreadStreamPath,
 } from './handle-thread-routes.js'
@@ -59,6 +62,12 @@ import {
 } from './list-approvals-handler.js'
 import { extractAppResources } from './mcp-app-resources.js'
 import { isMcpPath, handleMcpJsonRpc, parseMcpHttpBody } from './mcp-handler.js'
+import {
+  handleMcpOAuthMetadata,
+  isMcpOAuthMetadataPath,
+  mcpOAuthChallenge,
+  readMcpOAuth,
+} from './mcp-oauth-resource.js'
 import { handleMcpServerCard, isMcpServerCardPath, readMcpServerCard } from './mcp-server-card.js'
 import { getRunEventCache } from './run-event-cache.js'
 
@@ -122,6 +131,7 @@ export type AgentAuxRoute =
   | { readonly kind: 'thread-message'; readonly agent: AgentNode; readonly sessionId: string }
   | { readonly kind: 'mcp'; readonly agent: AgentNode; readonly mod: unknown }
   | { readonly kind: 'mcp-server-card'; readonly agent: AgentNode; readonly card: unknown }
+  | { readonly kind: 'mcp-oauth-metadata'; readonly agent: AgentNode; readonly declared: unknown }
 
 /**
  * Resolve `name` to a discovered agent and build a route from it, or `null` when there is no name
@@ -229,6 +239,25 @@ async function matchServerCardRoute(
 }
 
 /**
+ * The agent's OAuth protected resource metadata (RFC 9728), GET and its CORS preflight. Owned only
+ * when the agent opted into MCP AND declares `mcpOAuth`.
+ */
+async function matchMcpOAuthMetadataRoute(
+  verb: string,
+  urlPath: string,
+  deps: AuxRouteDeps,
+): Promise<AgentAuxRoute | null> {
+  if (verb !== 'GET' && verb !== 'OPTIONS') return null
+  const agent = routeFor(deps, isMcpOAuthMetadataPath(urlPath), (found) => found)
+  if (agent === null) return null
+  const mod = await deps.loadModule(agent.filePath)
+  const declared = readMcpOAuth(mod)
+  return isMcpExposed(mod) && declared !== undefined
+    ? { kind: 'mcp-oauth-metadata', agent, declared }
+    : null
+}
+
+/**
  * Does this dispatcher own `urlPath`? Returns the matched route, or `null` to fall through (not an
  * aux path, wrong method, unknown agent, or an agent that did not opt into MCP).
  *
@@ -252,6 +281,7 @@ export async function matchAgentAuxRoute(
   return (
     matchGetAuxRoute(verb, urlPath, deps) ??
     (await matchServerCardRoute(verb, urlPath, deps)) ??
+    (await matchMcpOAuthMetadataRoute(verb, urlPath, deps)) ??
     (await matchPostAuxRoute(verb, urlPath, deps))
   )
 }
@@ -370,7 +400,7 @@ export async function serveMatchedAuxRoute(
   // custom-header CSRF check here: browsers send NO custom headers with `EventSource`, so it would
   // break native SSE reconnect.
   if (route.kind === 'run-stream') {
-    return handleAgentRunReconnect(route.runId, request, getRunEventCache())
+    return handleAgentRunReconnectShared(route.runId, request, getRunEventCache())
   }
 
   if (route.kind === 'mcp') return serveMcpRoute(route, request, deps)
@@ -381,6 +411,15 @@ export async function serveMatchedAuxRoute(
     return handleMcpServerCard(
       route.card,
       { agentName: route.agent.name, baseUrl: deps.baseUrl, appVersion: deps.appVersion },
+      request,
+    )
+  }
+
+  // Public on purpose, like the card: an MCP client reads it before it has a token.
+  if (route.kind === 'mcp-oauth-metadata') {
+    return handleMcpOAuthMetadata(
+      route.declared,
+      { agentName: route.agent.name, baseUrl: deps.baseUrl },
       request,
     )
   }
@@ -422,7 +461,7 @@ async function serveThreadRoute(
       endpoint: 'thread-stream',
       sessionId,
     })
-    return refusal ?? handleThreadStream(sessionId, request)
+    return refusal ?? handleThreadStreamShared(sessionId, request)
   }
 
   const { refusal } = await admitAux(deps, agent, {
@@ -475,7 +514,15 @@ async function serveMcpRoute(
     deps.resolveSubject,
     mcpParams,
   )
-  if (!mcpDecision.allowed) return agentAccessDenied(mcpDecision, mcpParams)
+  if (!mcpDecision.allowed) {
+    // An anonymous caller of an agent that names its authorization servers is told where to sign
+    // in (401 + WWW-Authenticate); a caller the policy refuses by identity keeps the 403.
+    const oauth = readMcpOAuth(mod)
+    if (oauth !== undefined && ((await deps.resolveSubject?.()) ?? null) === null) {
+      return mcpOAuthChallenge(oauth, { agentName: agent.name, baseUrl: deps.baseUrl }, request)
+    }
+    return agentAccessDenied(mcpDecision, mcpParams)
+  }
 
   // M34 (#97) — enforce CSRF BEFORE any work. The MCP route drives the agent (real LLM tokens), so a
   // cross-origin POST must be rejected — parity with the agent-run route (`mount-agent.ts:83-91`).

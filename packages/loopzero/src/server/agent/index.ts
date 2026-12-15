@@ -109,3 +109,24 @@ export {
 } from './approval-settle.js'
 export type { ApprovalStore, StoredApproval } from './approval-store.js'
 export { configureApprovalRegistry } from './approval-registry.js'
+
+// Resumable streams across instances: a run streamed by one instance resumes on another from
+// `Last-Event-ID`, and a thread subscriber finds the run another instance streams.
+export {
+  createInMemoryRunEventStore,
+  setRunEventStore,
+  type RunEventStore,
+  type StoredFrame,
+  type StoredRun,
+} from './run-event-store.js'
+export {
+  createInMemoryThreadRunStore,
+  setThreadRunStore,
+  type ThreadRunStore,
+} from './thread-run-store.js'
+export {
+  createPostgresRunEventStore,
+  createPostgresThreadRunStore,
+  type PostgresRunEventStoreOptions,
+  type PostgresThreadRunStoreOptions,
+} from './run-event-store-postgres.js'

@@ -23,11 +23,16 @@ import {
   SSE_BASE_HEADERS,
   SSE_DONE_FRAME,
 } from './durable-ui-message-stream-response.js'
-import { handleAgentRunReconnect } from './handle-agent-run-reconnect.js'
+import {
+  handleAgentRunReconnect,
+  handleAgentRunReconnectShared,
+} from './handle-agent-run-reconnect.js'
 import { parseAgentRequestBody } from './mount-agent.js'
 import { getRunEventCache, type RunEventCache } from './run-event-cache.js'
+import { getRunEventStore, type RunEventStore } from './run-event-store.js'
 import { postThreadFollowUp } from './thread-dispatcher.js'
 import { getThreadRunRegistry, type ThreadRunRegistry } from './thread-run-registry.js'
+import { getThreadRunStore, type ThreadRunStore } from './thread-run-store.js'
 
 const THREAD_MESSAGE_PATH = /^\/api\/agents\/([^/]+)\/threads\/([^/]+)\/message$/
 const THREAD_STREAM_PATH = /^\/api\/agents\/([^/]+)\/threads\/([^/]+)\/stream$/
@@ -116,6 +121,42 @@ export function handleThreadStream(
     return handleAgentRunReconnect(active, request, cache)
   }
   return waitThenAttachStream(sessionId, request, registry, cache, idleWaitMs)
+}
+
+/**
+ * {@link handleThreadStream} for a deployment with more than one instance: a thread idle here but
+ * active on another instance (the shared thread run store says so) resumes that run from the
+ * shared run event store. Without a shared thread store it answers as `handleThreadStream` does.
+ */
+export async function handleThreadStreamShared(
+  sessionId: string,
+  request: Request,
+  options: SharedThreadStreamOptions = {},
+): Promise<Response> {
+  const registry = options.registry ?? getThreadRunRegistry()
+  const cache = options.cache ?? getRunEventCache()
+  const idleWaitMs = options.idleWaitMs ?? DEFAULT_IDLE_WAIT_MS
+  const shared = options.shared ?? { threads: getThreadRunStore(), runs: getRunEventStore() }
+  if (registry.getActive(sessionId) !== null || shared.threads === undefined) {
+    return handleThreadStream(sessionId, request, registry, cache, idleWaitMs)
+  }
+  const remote = await shared.threads.getActive(sessionId)
+  if (remote === null) return waitThenAttachStream(sessionId, request, registry, cache, idleWaitMs)
+  return handleAgentRunReconnectShared(remote, request, cache, shared.runs)
+}
+
+/** What {@link handleThreadStreamShared} reads; each defaults to the process-wide one. */
+export interface SharedThreadStreamOptions {
+  readonly registry?: ThreadRunRegistry
+  readonly cache?: RunEventCache
+  readonly idleWaitMs?: number
+  readonly shared?: SharedRunStores
+}
+
+/** The stores several server instances share; each is `undefined` when sharing is off. */
+export interface SharedRunStores {
+  readonly threads: ThreadRunStore | undefined
+  readonly runs: RunEventStore | undefined
 }
 
 /** Subscribe to an idle thread: wait (bounded) for the NEXT run to start, then attach + tail. */

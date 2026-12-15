@@ -5,7 +5,9 @@ import {
   SSE_BASE_HEADERS,
   SSE_DONE_FRAME,
 } from './durable-ui-message-stream-response.js'
+import { streamRunFromStore } from './resume-from-run-event-store.js'
 import type { RunEventCache } from './run-event-cache.js'
+import { getRunEventStore, type RunEventStore } from './run-event-store.js'
 
 /**
  * M37 (ADR-0046 D5) — the reconnect / observe endpoint handler for
@@ -15,6 +17,9 @@ import type { RunEventCache } from './run-event-cache.js'
  * — if the run is still live — follows the live tail; a SECOND client can
  * observe a run a first started. Run already ended ⇒ replay + `[DONE]`. Unknown
  * `runId` ⇒ 404. The request `AbortSignal` unsubscribes on disconnect.
+ *
+ * {@link handleAgentRunReconnectShared} also reads a run this instance does not hold from the
+ * shared run event store.
  */
 
 const RUN_STREAM_PATH = /^\/api\/agents\/([^/]+)\/runs\/([^/]+)\/stream$/
@@ -35,21 +40,53 @@ function parseLastEventId(raw: string | null): number {
   return Number.isInteger(n) && n >= 0 ? n : -1
 }
 
+function runNotFound(runId: string): Response {
+  return new Response(
+    JSON.stringify({ error: { code: 'RUN_NOT_FOUND', message: `Unknown run '${runId}'.` } }),
+    {
+      status: 404,
+      headers: { 'content-type': 'application/json' },
+    },
+  )
+}
+
+/** A run another instance streamed, served from the shared store; 404 when the store lacks it too. */
+async function resumeFromStore(
+  runId: string,
+  request: Request,
+  store: RunEventStore,
+): Promise<Response> {
+  const afterSeq = parseLastEventId(request.headers.get('last-event-id'))
+  const first = await store.read(runId, afterSeq)
+  if (!first.known) return runNotFound(runId)
+  return new Response(streamRunFromStore(store, runId, first, afterSeq, request.signal), {
+    headers: { ...SSE_BASE_HEADERS, [RUN_ID_HEADER]: runId },
+  })
+}
+
+/**
+ * {@link handleAgentRunReconnect} for a deployment with more than one instance: a run this
+ * instance does not hold is read from the shared run event store (`setRunEventStore`), so a
+ * reconnect that lands on another instance still resumes. Without a store it answers exactly as
+ * `handleAgentRunReconnect` does.
+ */
+export async function handleAgentRunReconnectShared(
+  runId: string,
+  request: Request,
+  cache: RunEventCache,
+  store: RunEventStore | undefined = getRunEventStore(),
+): Promise<Response> {
+  if (cache.has(runId) || store === undefined) return handleAgentRunReconnect(runId, request, cache)
+  return resumeFromStore(runId, request, store)
+}
+
 export function handleAgentRunReconnect(
   runId: string,
   request: Request,
   cache: RunEventCache,
 ): Response {
   // Unknown run ⇒ 404 (a run never started here, or already evicted).
-  if (!cache.has(runId)) {
-    return new Response(
-      JSON.stringify({ error: { code: 'RUN_NOT_FOUND', message: `Unknown run '${runId}'.` } }),
-      {
-        status: 404,
-        headers: { 'content-type': 'application/json' },
-      },
-    )
-  }
+  if (!cache.has(runId)) return runNotFound(runId)
 
   const afterSeq = parseLastEventId(request.headers.get('last-event-id'))
 

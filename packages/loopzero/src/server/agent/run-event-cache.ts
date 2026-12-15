@@ -9,10 +9,12 @@
  * frames, it does NOT run the agent loop.
  *
  * Single-process by default (an in-memory `Map`, same contract as the HITL
- * `approval-registry`). A persistent backend (Redis / `ConversationStorageAdapter`)
- * plugs in behind {@link RunEventCache} for multi-instance deploys — it is NOT
- * shipped in core (ADR-0046 D4: no broker in core).
+ * `approval-registry`). For several instances, `setRunEventStore` adds a shared
+ * store the cache writes each run into, and an instance that does not hold a run
+ * reads it from there (`run-event-store.ts`). The live fan-out stays in memory.
  */
+
+import { createRunEventMirror, getRunEventStore, type RunEventStore } from './run-event-store.js'
 
 /** One recorded SSE frame: its monotonic sequence id + the serialized `data:` payload. */
 export interface CachedFrame {
@@ -84,11 +86,17 @@ const NOOP_UNSUBSCRIBE = (): void => {
 interface RunEventCacheOptions {
   /** Milliseconds after `end()` before a run's buffer is evicted. Default 5 min. */
   readonly evictAfterMs?: number
+  /**
+   * The store this cache writes its runs into, read at each write, so other server instances can
+   * resume them. Absent, or answering `undefined`, nothing leaves this process.
+   */
+  readonly mirror?: () => RunEventStore | undefined
 }
 
 export function createInMemoryRunEventCache(opts: RunEventCacheOptions = {}): RunEventCache {
   const evictAfterMs = opts.evictAfterMs ?? DEFAULT_EVICT_AFTER_MS
   const runs = new Map<string, RunBuffer>()
+  const mirror = createRunEventMirror(opts.mirror ?? (() => undefined))
 
   function getOrCreate(runId: string): RunBuffer {
     let buf = runs.get(runId)
@@ -102,6 +110,7 @@ export function createInMemoryRunEventCache(opts: RunEventCacheOptions = {}): Ru
   return {
     begin(runId) {
       getOrCreate(runId)
+      mirror(runId, (store) => store.begin(runId))
     },
 
     append(runId, data) {
@@ -109,6 +118,7 @@ export function createInMemoryRunEventCache(opts: RunEventCacheOptions = {}): Ru
       const seq = buf.frames.length
       const frame: CachedFrame = { seq, data }
       buf.frames.push(frame)
+      mirror(runId, (store) => store.append(runId, frame))
       // Notify live listeners (a throwing listener must not break the others).
       for (const l of buf.listeners) {
         try {
@@ -128,6 +138,7 @@ export function createInMemoryRunEventCache(opts: RunEventCacheOptions = {}): Ru
       const buf = runs.get(runId)
       if (buf === undefined || buf.ended) return
       buf.ended = true
+      mirror(runId, (store) => store.end(runId), true)
       for (const l of buf.listeners) {
         try {
           l.onEnd()
@@ -187,7 +198,7 @@ export function createInMemoryRunEventCache(opts: RunEventCacheOptions = {}): Ru
  */
 let serverCache: RunEventCache | undefined
 export function getRunEventCache(): RunEventCache {
-  serverCache ??= createInMemoryRunEventCache()
+  serverCache ??= createInMemoryRunEventCache({ mirror: getRunEventStore })
   return serverCache
 }
 

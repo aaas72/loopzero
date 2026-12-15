@@ -4,6 +4,7 @@ import {
   type PostgresCronLockOptions,
 } from '../cron/cron-lock.js'
 import { createLogger } from '../observability/logger.js'
+import { isConcurrentDdlRace } from '../storage/concurrent-ddl.js'
 import { keepPoolErrorsFromExitingTheProcess } from '../storage/error-listener.js'
 import type { PostgresFactory, StorageManager } from '../storage/storage-manager.js'
 import type { PoolLike } from '../storage/storage-types.js'
@@ -124,18 +125,6 @@ const backendLogger = createLogger({ context: { component: 'loopzero:jobs' } })
 const MAX_DEFAULT_RETRY_DELAY_SECONDS = 3600
 const MAX_ENQUEUE_ROUNDS = 3
 const MAX_MIGRATE_ATTEMPTS = 3
-/**
- * SQLSTATEs a concurrent `CREATE ... IF NOT EXISTS` raises when another session created the same
- * object first: unique_violation (on a catalog index such as `pg_type_typname_nsp_index`),
- * duplicate_table and duplicate_object.
- */
-const CONCURRENT_DDL_CODES = new Set(['23505', '42P07', '42710'])
-
-function isConcurrentDdlRace(err: unknown): boolean {
-  const code = (err as { code?: unknown } | null)?.code
-  return typeof code === 'string' && CONCURRENT_DDL_CODES.has(code)
-}
-
 const defaultRetryDelaySeconds = (attempts: number): number =>
   Math.min(2 ** attempts, MAX_DEFAULT_RETRY_DELAY_SECONDS)
 

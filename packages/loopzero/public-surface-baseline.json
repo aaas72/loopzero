@@ -349,7 +349,7 @@
             "dist/route-policy-<hash>.d.ts#RouteSubject"
           ],
           "internals": {
-            "dist/adapters/agent-mount.d.ts#AgentAuxRoute": "type AgentAuxRoute = {\n    readonly kind: 'card';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'approvals';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'run-stream';\n    readonly agent: AgentNode;\n    readonly runId: string;\n} | {\n    readonly kind: 'thread-stream';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'thread-message';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'mcp';\n    readonly agent: AgentNode;\n    readonly mod: unknown;\n} | {\n    readonly kind: 'mcp-server-card';\n    readonly agent: AgentNode;\n    readonly card: unknown;\n};",
+            "dist/adapters/agent-mount.d.ts#AgentAuxRoute": "type AgentAuxRoute = {\n    readonly kind: 'card';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'approvals';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'run-stream';\n    readonly agent: AgentNode;\n    readonly runId: string;\n} | {\n    readonly kind: 'thread-stream';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'thread-message';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'mcp';\n    readonly agent: AgentNode;\n    readonly mod: unknown;\n} | {\n    readonly kind: 'mcp-server-card';\n    readonly agent: AgentNode;\n    readonly card: unknown;\n} | {\n    readonly kind: 'mcp-oauth-metadata';\n    readonly agent: AgentNode;\n    readonly declared: unknown;\n};",
             "dist/adapters/agent-mount.d.ts#AgentSubjectResolver": "type AgentSubjectResolver = () => RouteSubject | null | Promise<RouteSubject | null>;",
             "dist/adapters/agent-mount.d.ts#ApiKeyResolver": "type ApiKeyResolver = (modelId: string | undefined, plugins?: readonly unknown[]) => string;",
             "dist/adapters/agent-mount.d.ts#AuxRouteDeps": "interface AuxRouteDeps {\n    agents: readonly AgentNode[];\n    loadModule: (filePath: string) => Promise<unknown>;\n    baseUrl: string;\n    csrfMode?: CsrfMode;\n    appVersion?: string;\n    resolveApiKey?: ApiKeyResolver;\n    resolveSubject?: AgentSubjectResolver;\n}",
@@ -423,7 +423,7 @@
             "dist/route-policy-<hash>.d.ts#RouteSubject"
           ],
           "internals": {
-            "dist/adapters/agent-mount.d.ts#AgentAuxRoute": "type AgentAuxRoute = {\n    readonly kind: 'card';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'approvals';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'run-stream';\n    readonly agent: AgentNode;\n    readonly runId: string;\n} | {\n    readonly kind: 'thread-stream';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'thread-message';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'mcp';\n    readonly agent: AgentNode;\n    readonly mod: unknown;\n} | {\n    readonly kind: 'mcp-server-card';\n    readonly agent: AgentNode;\n    readonly card: unknown;\n};",
+            "dist/adapters/agent-mount.d.ts#AgentAuxRoute": "type AgentAuxRoute = {\n    readonly kind: 'card';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'approvals';\n    readonly agent: AgentNode;\n} | {\n    readonly kind: 'run-stream';\n    readonly agent: AgentNode;\n    readonly runId: string;\n} | {\n    readonly kind: 'thread-stream';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'thread-message';\n    readonly agent: AgentNode;\n    readonly sessionId: string;\n} | {\n    readonly kind: 'mcp';\n    readonly agent: AgentNode;\n    readonly mod: unknown;\n} | {\n    readonly kind: 'mcp-server-card';\n    readonly agent: AgentNode;\n    readonly card: unknown;\n} | {\n    readonly kind: 'mcp-oauth-metadata';\n    readonly agent: AgentNode;\n    readonly declared: unknown;\n};",
             "dist/adapters/agent-mount.d.ts#AgentSubjectResolver": "type AgentSubjectResolver = () => RouteSubject | null | Promise<RouteSubject | null>;",
             "dist/adapters/agent-mount.d.ts#ApiKeyResolver": "type ApiKeyResolver = (modelId: string | undefined, plugins?: readonly unknown[]) => string;",
             "dist/adapters/agent-mount.d.ts#AuxRouteDeps": "interface AuxRouteDeps {\n    agents: readonly AgentNode[];\n    loadModule: (filePath: string) => Promise<unknown>;\n    baseUrl: string;\n    csrfMode?: CsrfMode;\n    appVersion?: string;\n    resolveApiKey?: ApiKeyResolver;\n    resolveSubject?: AgentSubjectResolver;\n}",
@@ -5220,6 +5220,26 @@
             "dist/storage-types-<hash>.d.ts#PoolLike": "interface PoolLike {\n    query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{\n        rows: R[];\n        rowCount?: number | null;\n    }>;\n    end?: () => Promise<void>;\n}"
           }
         },
+        "PostgresRunEventStoreOptions": {
+          "tier": "stable",
+          "declaration": "interface PostgresRunEventStoreOptions {\n    readonly pool: PoolLike;\n    readonly tablePrefix?: string;\n    readonly retainEndedRunsMs?: number;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": ["dist/storage-types-<hash>.d.ts#PoolLike"],
+          "internals": {
+            "dist/storage-types-<hash>.d.ts#PoolLike": "interface PoolLike {\n    query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{\n        rows: R[];\n        rowCount?: number | null;\n    }>;\n    end?: () => Promise<void>;\n}"
+          }
+        },
+        "PostgresThreadRunStoreOptions": {
+          "tier": "stable",
+          "declaration": "interface PostgresThreadRunStoreOptions {\n    readonly pool: PoolLike;\n    readonly tablePrefix?: string;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": ["dist/storage-types-<hash>.d.ts#PoolLike"],
+          "internals": {
+            "dist/storage-types-<hash>.d.ts#PoolLike": "interface PoolLike {\n    query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{\n        rows: R[];\n        rowCount?: number | null;\n    }>;\n    end?: () => Promise<void>;\n}"
+          }
+        },
         "PreHandlerHook": {
           "tier": "stable",
           "declaration": "type PreHandlerHook = (ctx: PluginContext) => void | Promise<void>;",
@@ -5732,6 +5752,20 @@
           "references": [],
           "internals": {}
         },
+        "RunEventStore": {
+          "tier": "stable",
+          "declaration": "interface RunEventStore {\n    begin(runId: string): Promise<void>;\n    append(runId: string, frame: StoredFrame): Promise<void>;\n    end(runId: string): Promise<void>;\n    read(runId: string, afterSeq: number): Promise<StoredRun>;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [
+            "dist/server/agent/index.d.ts#StoredFrame",
+            "dist/server/agent/index.d.ts#StoredRun"
+          ],
+          "internals": {
+            "dist/server/agent/index.d.ts#StoredFrame": "interface StoredFrame {\n    readonly seq: number;\n    readonly data: string;\n}",
+            "dist/server/agent/index.d.ts#StoredRun": "interface StoredRun {\n    readonly known: boolean;\n    readonly frames: readonly StoredFrame[];\n    readonly ended: boolean;\n}"
+          }
+        },
         "RunHookOptions": {
           "tier": "stable",
           "declaration": "interface RunHookOptions {\n    inErrorPath?: boolean;\n}",
@@ -5750,7 +5784,7 @@
         },
         "Sandbox": {
           "tier": "stable",
-          "declaration": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n}",
+          "declaration": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n    runWithLogs?: SandboxRunWithLogs['runWithLogs'];\n}",
           "runtime": false,
           "deprecatedSince": null,
           "references": [],
@@ -6068,6 +6102,24 @@
           "references": [],
           "internals": {}
         },
+        "StoredFrame": {
+          "tier": "stable",
+          "declaration": "interface StoredFrame {\n    readonly seq: number;\n    readonly data: string;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [],
+          "internals": {}
+        },
+        "StoredRun": {
+          "tier": "stable",
+          "declaration": "interface StoredRun {\n    readonly known: boolean;\n    readonly frames: readonly StoredFrame[];\n    readonly ended: boolean;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": ["dist/server/agent/index.d.ts#StoredFrame"],
+          "internals": {
+            "dist/server/agent/index.d.ts#StoredFrame": "interface StoredFrame {\n    readonly seq: number;\n    readonly data: string;\n}"
+          }
+        },
         "StreamAgentTurnDeps": {
           "tier": "stable",
           "declaration": "interface StreamAgentTurnDeps {\n    stream: typeof streamAgentUIMessages;\n}",
@@ -6137,6 +6189,14 @@
         "TelegramWebhookOptions": {
           "tier": "stable",
           "declaration": "interface TelegramWebhookOptions {\n    secretToken: string;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [],
+          "internals": {}
+        },
+        "ThreadRunStore": {
+          "tier": "stable",
+          "declaration": "interface ThreadRunStore {\n    setActive(sessionId: string, runId: string): Promise<void>;\n    clearActive(sessionId: string, runId: string): Promise<void>;\n    getActive(sessionId: string): Promise<string | null>;\n}",
           "runtime": false,
           "deprecatedSince": null,
           "references": [],
@@ -7188,6 +7248,32 @@
             "dist/index-<hash>.d.ts#HostedChatOptions": "interface HostedChatOptions {\n    readonly route: string;\n    readonly createRun: (message: string, chatId: string, signal: AbortSignal) => AsyncIterable<HostedChatEvent>;\n    readonly auth: (request: Request) => Response | HostedChatAccess | Promise<Response | HostedChatAccess>;\n    readonly assetsDir: string | URL;\n    readonly maxBodyBytes: number;\n    readonly sessionScope?: (identity: string) => string | Promise<string>;\n    readonly assets?: Readonly<Record<string, string>>;\n    readonly title?: string;\n    readonly missingBundleMessage?: string;\n}"
           }
         },
+        "createInMemoryRunEventStore": {
+          "tier": "stable",
+          "declaration": "declare function createInMemoryRunEventStore(): RunEventStore;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": [
+            "dist/server/agent/index.d.ts#RunEventStore",
+            "dist/server/agent/index.d.ts#StoredFrame",
+            "dist/server/agent/index.d.ts#StoredRun"
+          ],
+          "internals": {
+            "dist/server/agent/index.d.ts#RunEventStore": "interface RunEventStore {\n    begin(runId: string): Promise<void>;\n    append(runId: string, frame: StoredFrame): Promise<void>;\n    end(runId: string): Promise<void>;\n    read(runId: string, afterSeq: number): Promise<StoredRun>;\n}",
+            "dist/server/agent/index.d.ts#StoredFrame": "interface StoredFrame {\n    readonly seq: number;\n    readonly data: string;\n}",
+            "dist/server/agent/index.d.ts#StoredRun": "interface StoredRun {\n    readonly known: boolean;\n    readonly frames: readonly StoredFrame[];\n    readonly ended: boolean;\n}"
+          }
+        },
+        "createInMemoryThreadRunStore": {
+          "tier": "stable",
+          "declaration": "declare function createInMemoryThreadRunStore(): ThreadRunStore;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": ["dist/server/agent/index.d.ts#ThreadRunStore"],
+          "internals": {
+            "dist/server/agent/index.d.ts#ThreadRunStore": "interface ThreadRunStore {\n    setActive(sessionId: string, runId: string): Promise<void>;\n    clearActive(sessionId: string, runId: string): Promise<void>;\n    getActive(sessionId: string): Promise<string | null>;\n}"
+          }
+        },
         "createJobRunner": {
           "tier": "stable",
           "declaration": "declare function createJobRunner(backend: JobBackend, definitions: readonly JobDefinition[]): JobRunner;",
@@ -7447,6 +7533,42 @@
           "internals": {
             "dist/cron-lock-<hash>.d.ts#CronLock": "interface CronLock {\n    acquire(name: string, scheduledAt: Date): Promise<boolean>;\n    lastFired?(name: string): Promise<Date | null>;\n}",
             "dist/cron-lock-<hash>.d.ts#PostgresCronLockOptions": "interface PostgresCronLockOptions {\n    tableName?: string;\n    retentionDays?: number;\n}",
+            "dist/storage-types-<hash>.d.ts#PoolLike": "interface PoolLike {\n    query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{\n        rows: R[];\n        rowCount?: number | null;\n    }>;\n    end?: () => Promise<void>;\n}"
+          }
+        },
+        "createPostgresRunEventStore": {
+          "tier": "stable",
+          "declaration": "declare function createPostgresRunEventStore(options: PostgresRunEventStoreOptions): RunEventStore;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": [
+            "dist/server/agent/index.d.ts#PostgresRunEventStoreOptions",
+            "dist/server/agent/index.d.ts#RunEventStore",
+            "dist/server/agent/index.d.ts#StoredFrame",
+            "dist/server/agent/index.d.ts#StoredRun",
+            "dist/storage-types-<hash>.d.ts#PoolLike"
+          ],
+          "internals": {
+            "dist/server/agent/index.d.ts#PostgresRunEventStoreOptions": "interface PostgresRunEventStoreOptions {\n    readonly pool: PoolLike;\n    readonly tablePrefix?: string;\n    readonly retainEndedRunsMs?: number;\n}",
+            "dist/server/agent/index.d.ts#RunEventStore": "interface RunEventStore {\n    begin(runId: string): Promise<void>;\n    append(runId: string, frame: StoredFrame): Promise<void>;\n    end(runId: string): Promise<void>;\n    read(runId: string, afterSeq: number): Promise<StoredRun>;\n}",
+            "dist/server/agent/index.d.ts#StoredFrame": "interface StoredFrame {\n    readonly seq: number;\n    readonly data: string;\n}",
+            "dist/server/agent/index.d.ts#StoredRun": "interface StoredRun {\n    readonly known: boolean;\n    readonly frames: readonly StoredFrame[];\n    readonly ended: boolean;\n}",
+            "dist/storage-types-<hash>.d.ts#PoolLike": "interface PoolLike {\n    query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{\n        rows: R[];\n        rowCount?: number | null;\n    }>;\n    end?: () => Promise<void>;\n}"
+          }
+        },
+        "createPostgresThreadRunStore": {
+          "tier": "stable",
+          "declaration": "declare function createPostgresThreadRunStore(options: PostgresThreadRunStoreOptions): ThreadRunStore;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": [
+            "dist/server/agent/index.d.ts#PostgresThreadRunStoreOptions",
+            "dist/server/agent/index.d.ts#ThreadRunStore",
+            "dist/storage-types-<hash>.d.ts#PoolLike"
+          ],
+          "internals": {
+            "dist/server/agent/index.d.ts#PostgresThreadRunStoreOptions": "interface PostgresThreadRunStoreOptions {\n    readonly pool: PoolLike;\n    readonly tablePrefix?: string;\n}",
+            "dist/server/agent/index.d.ts#ThreadRunStore": "interface ThreadRunStore {\n    setActive(sessionId: string, runId: string): Promise<void>;\n    clearActive(sessionId: string, runId: string): Promise<void>;\n    getActive(sessionId: string): Promise<string | null>;\n}",
             "dist/storage-types-<hash>.d.ts#PoolLike": "interface PoolLike {\n    query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{\n        rows: R[];\n        rowCount?: number | null;\n    }>;\n    end?: () => Promise<void>;\n}"
           }
         },
@@ -9810,6 +9932,32 @@
             "dist/index-<hash>.d.ts#CookieOptions": "interface CookieOptions {\n    httpOnly?: boolean;\n    secure?: boolean;\n    sameSite?: 'strict' | 'lax' | 'none';\n    maxAge?: number;\n    path?: string;\n    domain?: string;\n}"
           }
         },
+        "setRunEventStore": {
+          "tier": "stable",
+          "declaration": "declare function setRunEventStore(store: RunEventStore | undefined): void;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": [
+            "dist/server/agent/index.d.ts#RunEventStore",
+            "dist/server/agent/index.d.ts#StoredFrame",
+            "dist/server/agent/index.d.ts#StoredRun"
+          ],
+          "internals": {
+            "dist/server/agent/index.d.ts#RunEventStore": "interface RunEventStore {\n    begin(runId: string): Promise<void>;\n    append(runId: string, frame: StoredFrame): Promise<void>;\n    end(runId: string): Promise<void>;\n    read(runId: string, afterSeq: number): Promise<StoredRun>;\n}",
+            "dist/server/agent/index.d.ts#StoredFrame": "interface StoredFrame {\n    readonly seq: number;\n    readonly data: string;\n}",
+            "dist/server/agent/index.d.ts#StoredRun": "interface StoredRun {\n    readonly known: boolean;\n    readonly frames: readonly StoredFrame[];\n    readonly ended: boolean;\n}"
+          }
+        },
+        "setThreadRunStore": {
+          "tier": "stable",
+          "declaration": "declare function setThreadRunStore(store: ThreadRunStore | undefined): void;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": ["dist/server/agent/index.d.ts#ThreadRunStore"],
+          "internals": {
+            "dist/server/agent/index.d.ts#ThreadRunStore": "interface ThreadRunStore {\n    setActive(sessionId: string, runId: string): Promise<void>;\n    clearActive(sessionId: string, runId: string): Promise<void>;\n    getActive(sessionId: string): Promise<string | null>;\n}"
+          }
+        },
         "settleApproval": {
           "tier": "stable",
           "declaration": "declare function settleApproval<T>(store: ApprovalStore, approvalId: string, decision: ApprovalDecision, resume: ResumeDeferredCall<T>, opts?: {\n    readonly agentName?: string;\n    readonly accepted?: (result: T) => boolean;\n}): Promise<SettleOutcome<T>>;",
@@ -10698,6 +10846,26 @@
             "dist/storage-types-<hash>.d.ts#PoolLike": "interface PoolLike {\n    query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{\n        rows: R[];\n        rowCount?: number | null;\n    }>;\n    end?: () => Promise<void>;\n}"
           }
         },
+        "PostgresRunEventStoreOptions": {
+          "tier": "stable",
+          "declaration": "interface PostgresRunEventStoreOptions {\n    readonly pool: PoolLike;\n    readonly tablePrefix?: string;\n    readonly retainEndedRunsMs?: number;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": ["dist/storage-types-<hash>.d.ts#PoolLike"],
+          "internals": {
+            "dist/storage-types-<hash>.d.ts#PoolLike": "interface PoolLike {\n    query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{\n        rows: R[];\n        rowCount?: number | null;\n    }>;\n    end?: () => Promise<void>;\n}"
+          }
+        },
+        "PostgresThreadRunStoreOptions": {
+          "tier": "stable",
+          "declaration": "interface PostgresThreadRunStoreOptions {\n    readonly pool: PoolLike;\n    readonly tablePrefix?: string;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": ["dist/storage-types-<hash>.d.ts#PoolLike"],
+          "internals": {
+            "dist/storage-types-<hash>.d.ts#PoolLike": "interface PoolLike {\n    query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{\n        rows: R[];\n        rowCount?: number | null;\n    }>;\n    end?: () => Promise<void>;\n}"
+          }
+        },
         "ProviderDescriptor": {
           "tier": "stable",
           "declaration": "interface ProviderDescriptor {\n    name: string;\n    envKey?: string;\n    baseUrl: string;\n    baseUrlEnv?: string;\n    gateway?: boolean;\n    priority: number;\n}",
@@ -10728,9 +10896,23 @@
             "dist/server/agent/index.d.ts#ToolDecision": "interface ToolDecision {\n    readonly toolUseId: string;\n    readonly behavior: 'allow' | 'deny';\n    readonly message?: string;\n}"
           }
         },
+        "RunEventStore": {
+          "tier": "stable",
+          "declaration": "interface RunEventStore {\n    begin(runId: string): Promise<void>;\n    append(runId: string, frame: StoredFrame): Promise<void>;\n    end(runId: string): Promise<void>;\n    read(runId: string, afterSeq: number): Promise<StoredRun>;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [
+            "dist/server/agent/index.d.ts#StoredFrame",
+            "dist/server/agent/index.d.ts#StoredRun"
+          ],
+          "internals": {
+            "dist/server/agent/index.d.ts#StoredFrame": "interface StoredFrame {\n    readonly seq: number;\n    readonly data: string;\n}",
+            "dist/server/agent/index.d.ts#StoredRun": "interface StoredRun {\n    readonly known: boolean;\n    readonly frames: readonly StoredFrame[];\n    readonly ended: boolean;\n}"
+          }
+        },
         "Sandbox": {
           "tier": "stable",
-          "declaration": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n}",
+          "declaration": "interface Sandbox {\n    run(code: string, api: CodeModeApi, options?: CodeModeCallOptions): Promise<unknown>;\n    runWithLogs?: SandboxRunWithLogs['runWithLogs'];\n}",
           "runtime": false,
           "deprecatedSince": null,
           "references": [],
@@ -10766,6 +10948,24 @@
           "references": [],
           "internals": {}
         },
+        "StoredFrame": {
+          "tier": "stable",
+          "declaration": "interface StoredFrame {\n    readonly seq: number;\n    readonly data: string;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [],
+          "internals": {}
+        },
+        "StoredRun": {
+          "tier": "stable",
+          "declaration": "interface StoredRun {\n    readonly known: boolean;\n    readonly frames: readonly StoredFrame[];\n    readonly ended: boolean;\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": ["dist/server/agent/index.d.ts#StoredFrame"],
+          "internals": {
+            "dist/server/agent/index.d.ts#StoredFrame": "interface StoredFrame {\n    readonly seq: number;\n    readonly data: string;\n}"
+          }
+        },
         "StreamAgentTurnDeps": {
           "tier": "stable",
           "declaration": "interface StreamAgentTurnDeps {\n    stream: typeof streamAgentUIMessages;\n}",
@@ -10777,6 +10977,14 @@
         "StreamAgentTurnInProcessInput": {
           "tier": "stable",
           "declaration": "interface StreamAgentTurnInProcessInput {\n    message: string;\n    onError?: Parameters<typeof streamAgentUIMessages>[2]['onError'];\n    images?: Parameters<typeof streamAgentUIMessages>[2]['images'];\n    sessionId?: string;\n    awaitApproval?: InProcessAwaitApproval;\n    approvals?: ApprovalPosture;\n    source?: string;\n    signal?: AbortSignal;\n    onRunEvent?: Parameters<typeof streamAgentUIMessages>[2]['onRunEvent'];\n    retry?: Parameters<typeof streamAgentUIMessages>[2]['retry'];\n    exposeUsageToTools?: Parameters<typeof streamAgentUIMessages>[2]['exposeUsageToTools'];\n}",
+          "runtime": false,
+          "deprecatedSince": null,
+          "references": [],
+          "internals": {}
+        },
+        "ThreadRunStore": {
+          "tier": "stable",
+          "declaration": "interface ThreadRunStore {\n    setActive(sessionId: string, runId: string): Promise<void>;\n    clearActive(sessionId: string, runId: string): Promise<void>;\n    getActive(sessionId: string): Promise<string | null>;\n}",
           "runtime": false,
           "deprecatedSince": null,
           "references": [],
@@ -10932,6 +11140,32 @@
             "dist/server/agent/index.d.ts#StoredApproval": "interface StoredApproval {\n    readonly schemaVersion: 1;\n    readonly approvalId: string;\n    readonly agentName: string;\n    readonly sessionId: string;\n    readonly toolUseId: string;\n    readonly toolName: string;\n    readonly question?: string;\n    readonly owner?: string;\n    readonly expiresAt: number;\n    readonly onTimeout: TimeoutAction;\n    readonly payloadSchema?: Record<string, unknown>;\n}"
           }
         },
+        "createInMemoryRunEventStore": {
+          "tier": "stable",
+          "declaration": "declare function createInMemoryRunEventStore(): RunEventStore;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": [
+            "dist/server/agent/index.d.ts#RunEventStore",
+            "dist/server/agent/index.d.ts#StoredFrame",
+            "dist/server/agent/index.d.ts#StoredRun"
+          ],
+          "internals": {
+            "dist/server/agent/index.d.ts#RunEventStore": "interface RunEventStore {\n    begin(runId: string): Promise<void>;\n    append(runId: string, frame: StoredFrame): Promise<void>;\n    end(runId: string): Promise<void>;\n    read(runId: string, afterSeq: number): Promise<StoredRun>;\n}",
+            "dist/server/agent/index.d.ts#StoredFrame": "interface StoredFrame {\n    readonly seq: number;\n    readonly data: string;\n}",
+            "dist/server/agent/index.d.ts#StoredRun": "interface StoredRun {\n    readonly known: boolean;\n    readonly frames: readonly StoredFrame[];\n    readonly ended: boolean;\n}"
+          }
+        },
+        "createInMemoryThreadRunStore": {
+          "tier": "stable",
+          "declaration": "declare function createInMemoryThreadRunStore(): ThreadRunStore;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": ["dist/server/agent/index.d.ts#ThreadRunStore"],
+          "internals": {
+            "dist/server/agent/index.d.ts#ThreadRunStore": "interface ThreadRunStore {\n    setActive(sessionId: string, runId: string): Promise<void>;\n    clearActive(sessionId: string, runId: string): Promise<void>;\n    getActive(sessionId: string): Promise<string | null>;\n}"
+          }
+        },
         "createPostgresApprovalStore": {
           "tier": "stable",
           "declaration": "declare function createPostgresApprovalStore(opts: PostgresApprovalStoreOptions): PostgresApprovalStore;",
@@ -10949,6 +11183,42 @@
             "dist/server/agent/index.d.ts#PostgresApprovalStore": "interface PostgresApprovalStore extends ApprovalStore {\n    claim(approvalId: string): Promise<StoredApproval | undefined>;\n    claimExpired(now: number, limit?: number): Promise<readonly StoredApproval[]>;\n    migrate(): Promise<void>;\n}",
             "dist/server/agent/index.d.ts#PostgresApprovalStoreOptions": "interface PostgresApprovalStoreOptions {\n    readonly pool: PoolLike;\n    readonly tableName?: string;\n}",
             "dist/server/agent/index.d.ts#StoredApproval": "interface StoredApproval {\n    readonly schemaVersion: 1;\n    readonly approvalId: string;\n    readonly agentName: string;\n    readonly sessionId: string;\n    readonly toolUseId: string;\n    readonly toolName: string;\n    readonly question?: string;\n    readonly owner?: string;\n    readonly expiresAt: number;\n    readonly onTimeout: TimeoutAction;\n    readonly payloadSchema?: Record<string, unknown>;\n}",
+            "dist/storage-types-<hash>.d.ts#PoolLike": "interface PoolLike {\n    query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{\n        rows: R[];\n        rowCount?: number | null;\n    }>;\n    end?: () => Promise<void>;\n}"
+          }
+        },
+        "createPostgresRunEventStore": {
+          "tier": "stable",
+          "declaration": "declare function createPostgresRunEventStore(options: PostgresRunEventStoreOptions): RunEventStore;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": [
+            "dist/server/agent/index.d.ts#PostgresRunEventStoreOptions",
+            "dist/server/agent/index.d.ts#RunEventStore",
+            "dist/server/agent/index.d.ts#StoredFrame",
+            "dist/server/agent/index.d.ts#StoredRun",
+            "dist/storage-types-<hash>.d.ts#PoolLike"
+          ],
+          "internals": {
+            "dist/server/agent/index.d.ts#PostgresRunEventStoreOptions": "interface PostgresRunEventStoreOptions {\n    readonly pool: PoolLike;\n    readonly tablePrefix?: string;\n    readonly retainEndedRunsMs?: number;\n}",
+            "dist/server/agent/index.d.ts#RunEventStore": "interface RunEventStore {\n    begin(runId: string): Promise<void>;\n    append(runId: string, frame: StoredFrame): Promise<void>;\n    end(runId: string): Promise<void>;\n    read(runId: string, afterSeq: number): Promise<StoredRun>;\n}",
+            "dist/server/agent/index.d.ts#StoredFrame": "interface StoredFrame {\n    readonly seq: number;\n    readonly data: string;\n}",
+            "dist/server/agent/index.d.ts#StoredRun": "interface StoredRun {\n    readonly known: boolean;\n    readonly frames: readonly StoredFrame[];\n    readonly ended: boolean;\n}",
+            "dist/storage-types-<hash>.d.ts#PoolLike": "interface PoolLike {\n    query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{\n        rows: R[];\n        rowCount?: number | null;\n    }>;\n    end?: () => Promise<void>;\n}"
+          }
+        },
+        "createPostgresThreadRunStore": {
+          "tier": "stable",
+          "declaration": "declare function createPostgresThreadRunStore(options: PostgresThreadRunStoreOptions): ThreadRunStore;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": [
+            "dist/server/agent/index.d.ts#PostgresThreadRunStoreOptions",
+            "dist/server/agent/index.d.ts#ThreadRunStore",
+            "dist/storage-types-<hash>.d.ts#PoolLike"
+          ],
+          "internals": {
+            "dist/server/agent/index.d.ts#PostgresThreadRunStoreOptions": "interface PostgresThreadRunStoreOptions {\n    readonly pool: PoolLike;\n    readonly tablePrefix?: string;\n}",
+            "dist/server/agent/index.d.ts#ThreadRunStore": "interface ThreadRunStore {\n    setActive(sessionId: string, runId: string): Promise<void>;\n    clearActive(sessionId: string, runId: string): Promise<void>;\n    getActive(sessionId: string): Promise<string | null>;\n}",
             "dist/storage-types-<hash>.d.ts#PoolLike": "interface PoolLike {\n    query<R = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{\n        rows: R[];\n        rowCount?: number | null;\n    }>;\n    end?: () => Promise<void>;\n}"
           }
         },
@@ -11228,6 +11498,32 @@
           "internals": {
             "dist/server/agent/index.d.ts#McpToolsOptions": "interface McpToolsOptions {\n    plugins?: readonly Plugin[];\n    hookContext?: {\n        agentId: string;\n    };\n    serverInfo?: {\n        version?: string;\n        title?: string;\n    };\n}",
             "dist/server/agent/index.d.ts#StdioStreams": "interface StdioStreams {\n    lines: AsyncIterable<string>;\n    write: (line: string) => void;\n}"
+          }
+        },
+        "setRunEventStore": {
+          "tier": "stable",
+          "declaration": "declare function setRunEventStore(store: RunEventStore | undefined): void;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": [
+            "dist/server/agent/index.d.ts#RunEventStore",
+            "dist/server/agent/index.d.ts#StoredFrame",
+            "dist/server/agent/index.d.ts#StoredRun"
+          ],
+          "internals": {
+            "dist/server/agent/index.d.ts#RunEventStore": "interface RunEventStore {\n    begin(runId: string): Promise<void>;\n    append(runId: string, frame: StoredFrame): Promise<void>;\n    end(runId: string): Promise<void>;\n    read(runId: string, afterSeq: number): Promise<StoredRun>;\n}",
+            "dist/server/agent/index.d.ts#StoredFrame": "interface StoredFrame {\n    readonly seq: number;\n    readonly data: string;\n}",
+            "dist/server/agent/index.d.ts#StoredRun": "interface StoredRun {\n    readonly known: boolean;\n    readonly frames: readonly StoredFrame[];\n    readonly ended: boolean;\n}"
+          }
+        },
+        "setThreadRunStore": {
+          "tier": "stable",
+          "declaration": "declare function setThreadRunStore(store: ThreadRunStore | undefined): void;",
+          "runtime": true,
+          "deprecatedSince": null,
+          "references": ["dist/server/agent/index.d.ts#ThreadRunStore"],
+          "internals": {
+            "dist/server/agent/index.d.ts#ThreadRunStore": "interface ThreadRunStore {\n    setActive(sessionId: string, runId: string): Promise<void>;\n    clearActive(sessionId: string, runId: string): Promise<void>;\n    getActive(sessionId: string): Promise<string | null>;\n}"
           }
         },
         "settleApproval": {
