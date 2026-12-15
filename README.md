@@ -263,7 +263,7 @@ Each layer works alone. Use the SDK in a script, the terminal components in your
 
 ## The ecosystem
 
-75 packages across nine repositories, published separately. Install the ones you use.
+75 packages across eight repositories, published separately. Install the ones you use.
 
 | Repository | What it gives you | Packages |
 |---|---|---|
@@ -275,7 +275,6 @@ Each layer works alone. Use the SDK in a script, the terminal components in your
 | [**loopzero-plugins**](https://github.com/getloopscale/loopzero-plugins) | Sign-in, payments, e-mail, forms, real-time, voice, canvas and a database layer | three `loopzero-auth-*` and eight `loopzero-plugin-*` |
 | [**loopzero-di**](https://github.com/getloopscale/loopzero-di) | Dependency injection and structured back-end code for larger apps | `loopzero-di`, `loopzero-di-agent`, `loopzero-orm` |
 | [**loopzero-skills**](https://github.com/getloopscale/loopzero-skills) | A Claude Code plugin that teaches the assistant the real LoopZero API, so it writes code that compiles | plugin |
-| [**loopzero-examples**](https://github.com/getloopscale/loopzero-examples) | Small apps you can run and read, each installed from npm as a stranger would | examples |
 
 <details>
 <summary><strong>The thirty chat platforms</strong></summary>
@@ -303,7 +302,6 @@ Slack, Discord, Telegram, WhatsApp, Microsoft Teams, Google Chat, Signal, iMessa
 ## Go deeper
 
 - [Guide](docs/guide.md): architecture, project structure, agents, HTTP decorators, server routes, the typed client, auth, WebSocket, the CLI, configuration and deploy.
-- [Examples](https://github.com/getloopscale/loopzero-examples): small apps you can run and read.
 - [Changelog](CHANGELOG.md) and [migration notes](MIGRATION.md).
 
 ## Status
